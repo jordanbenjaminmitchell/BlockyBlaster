@@ -1,0 +1,46 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Blocky Blaster</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}body{margin:0;color:white;font: bold 16px system-ui,sans-serif;background:#100b34;overflow:hidden;--glow:#5332a5;--night:#100931}body:before,#sky,#effects,#screen{position:fixed;inset:0;top:0;left:0;width:100%;height:100%}body:before{content:'';background:radial-gradient(ellipse at 80% 20%,var(--glow),transparent 56%),radial-gradient(ellipse at 0 70%,#173a83,transparent 55%),var(--night)}
+#effects,#sky{pointer-events:none}#effects{z-index:5}#screen{text-align:center;overflow-y:auto;overflow-x:hidden}
+main{width:96%;max-width:490px;margin:auto;padding:14px 6px 24px}
+h1{font:1000 clamp(46px,13vw,78px)/.87 system-ui;letter-spacing:-3px;margin:0;transform:rotate(-5deg);color:#fffbe3;text-shadow:0 4px #ff9825,0 7px #e85128,0 11px #440b80,0 14px 22px #090720}
+h1 b{color:#7df9ff;text-shadow:0 4px #169fe5,0 8px #5341db,0 12px #321465}
+h2{font-size:26px;letter-spacing:-1px;margin:10px 0}small,.cap{font-size:11px;font-weight:800;letter-spacing:1.3px;color:#a6c9ff;text-transform:uppercase}
+p{font-size:14px;line-height:1.5;color:#d7deff;margin:8px auto}
+button,input,select{font:inherit;color:white;border:0;border-radius:17px;background:#39336e;padding:11px 14px;min-height:44px;outline:none}
+button{cursor:pointer;box-shadow:inset 0 2px 1px #ffffff38,0 4px 0 #100b39;transition:transform .12s}button:active{transform:translateY(3px) scale(.97)}button:disabled{opacity:.42}
+.hot,.mode{background:linear-gradient(#46f4cd,#1bb7be);color:#092948;box-shadow:inset 0 3px #ffffff6b,0 5px #0f648d,0 9px 18px #0f093966}
+.mode{display:flex;align-items:center;text-align:left;margin:14px auto;width:100%;font-size:20px;line-height:1.15;padding:12px 16px;border-radius:22px}
+.mode i{font-style:normal;font-size:31px;margin-right:14px;filter:drop-shadow(0 3px 1px #33084244)}.mode span{flex:1}.mode small{display:block;letter-spacing:.3px;color:inherit;opacity:.8;font-size:12px;margin-top:4px;text-transform:none}
+.gold,.m1{background:linear-gradient(#ffe980,#ffab31);color:#542446;box-shadow:inset 0 3px #fff9,0 5px #bd543c}.m2{background:linear-gradient(#cf90ff,#8250f7);color:white;box-shadow:inset 0 3px #fff6,0 5px #4924aa}
+.row{display:flex;align-items:center;justify-content:space-between;gap:7px;margin:9px auto}.row>*{min-width:0}.row button{flex:1;font-size:14px;padding:10px 5px}
+.panel,.card{border-radius:22px;background:#19133eef;border:1px solid #8370dc66;padding:14px;margin:12px auto;box-shadow:0 10px 22px #07021944}
+.card{display:flex;align-items:center;text-align:left;gap:6px;padding:12px 9px;border:2px solid var(--rare);background:radial-gradient(ellipse at top left,var(--wash),#1a1243 75%)}
+.card h3{margin:3px 0;font-size:17px}.card p{font-size:13px;margin:2px 0;font-weight:600}.card button{font-size:20px;min-width:48px;min-height:48px;padding:6px}.card small{color:var(--rare);letter-spacing:.7px}
+.medal{display:grid;place-items:center;flex:none;width:56px;height:62px;font-size:31px;position:relative;background:linear-gradient(145deg,#ffffff65,var(--wash),#100d3c);border-radius:48% 48% 48% 18%;border:2px solid var(--rare);box-shadow:inset 0 -5px #09062255}
+.medal b{position:absolute;right:-4px;bottom:-7px;font-size:18px}.card article{flex:1;padding:0 5px}
+#game{width:min(96vw,52vh,530px);margin:auto;height:100%;display:flex;flex-direction:column;justify-content:center;font-size:min(4vw,2.5vh,21px);touch-action:none}
+#game button{font-size:.92em;min-height:2.75em;padding:.48em .7em;border-radius:1em}
+#game #tools{flex-wrap:wrap}#game #tools button{min-width:2.8em}#game .row{width:100%;margin:.28em auto}#game .row .fixed{flex:none}
+#board{width:100%;height:auto;display:block;touch-action:none}#stats{display:flex;justify-content:space-between;align-items:center;text-align:left}
+#num{font-size:1.65em;letter-spacing:-1px;font-weight:950}#bar{height:.65em;border-radius:15px;background:#090721;overflow:hidden;margin:.3em 0}
+#fill{height:100%;background:linear-gradient(90deg,#04dddc,#98ff7f,#ffe78b);border-radius:15px;transition:width .25s}
+#clock{font-size:1.1em;background:#352d70;padding:.55em;border-radius:20px;box-shadow:inset 0 0 12px #7cd8ff55}
+#info{font-size:.83em;color:#ffe48b;min-height:1.6em}.frozen{box-shadow:inset 0 0 45px #6be8ff!important}.frozen #clock{background:linear-gradient(130deg,#dfffff,#7de8ff,#78adff);color:#163680}.danger{box-shadow:inset 0 0 30px #ff276c;animation:pulse .5s infinite alternate}
+@keyframes pulse{to{box-shadow:inset 0 0 8px #ff276c}}@keyframes float{to{transform:translateY(7px) rotate(5deg)}}@keyframes rise{from{opacity:0;transform:translateY(26px) scale(.92)}}.bounce{animation:float 2s ease-in-out infinite alternate}.card{animation:rise .35s backwards}.still *,.still{animation:none!important;transition:none!important}
+input[type=range]{width:48%;padding:0}input[type=checkbox]{width:24px;min-height:24px}input[type=text]{user-select:text;width:100%;text-align:center}label{font-size:14px}
+#toast{position:fixed;left:50%;top:12%;transform:translateX(-50%);padding:10px 18px;border-radius:18px;background:#241649;color:#8cffec;z-index:8;max-width:95%;pointer-events:none}
+
+#rail{position:relative;width:100%;margin:0 auto .35em}
+#belt{display:flex;align-items:center;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;scrollbar-width:none;padding:.18em .25em .28em;background:#100c32a0;border-radius:14px}
+#belt::-webkit-scrollbar{display:none}
+#belt span{font-size:.76em;color:#c5c1ee;margin-left:.55em}
+#game #belt button{flex:none;height:2em;width:2.2em;min-height:0;padding:0;position:relative;font-size:1.26em;border:1.5px solid var(--tone);border-radius:12px;margin:0 3px;background:linear-gradient(150deg,#4a4189,#1e1b47)}
+.token b{position:absolute;right:0;bottom:0;font-size:.6em}.token sup{position:absolute;right:-3px;top:-3px;background:#ffdf75;color:#2b105f;font-size:.52em;border-radius:7px;padding:1px 3px}
+#inspect{position:absolute;top:100%;width:100%;z-index:4;background:#23184c;border:2px solid #84e4ff;box-shadow:0 10px 40px #070320;padding:13px;border-radius:20px}
+#inspect h3{margin:.15em 0}#inspect p{margin:.5em auto 1em}
+#game canvas{flex:none}#game #tools{flex-wrap:nowrap;overflow-x:auto;touch-action:pan-x;padding-bottom:6px;flex:none}
+
+@media(max-height:720px){#game{width:min(96vw,49vh);font-size:min(4vw,2.35vh)}}
+</style></head><body><canvas id=sky></canvas><div id=screen></div><canvas id=effects></canvas><div id=toast hidden></div>
+<script src=core.js></script><script src=cards.js></script><script src=stage.js></script><script src=art.js></script><script src=app.js></script></body></html>
