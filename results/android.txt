@@ -1,0 +1,4 @@
+12-13 11:17:43.667  2880  2880 I wm_on_create_called: [43770984,studio.orbit.blockyblaster.Main,performCreate]
+12-13 11:17:43.864  2880  2880 I wm_on_start_called: [43770984,studio.orbit.blockyblaster.Main,handleStartActivity]
+12-13 11:17:43.948  2880  2880 I wm_on_resume_called: [43770984,studio.orbit.blockyblaster.Main,RESUME_ACTIVITY]
+12-13 11:17:55.776   556   612 I wm_activity_launch_time: [0,43770984,studio.orbit.blockyblaster/.Main,18664]
