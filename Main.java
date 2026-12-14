@@ -14,6 +14,22 @@ public class Main extends Activity {
    if(!ready||t.speak(s,TextToSpeech.QUEUE_FLUSH,b,""+id)<0)js("speechDone("+id+",true)");
   });}
  }
+ Voice pickBestVoice(java.util.Set<Voice> voices){
+  Voice best=null; int bestScore=-9999;
+  if(voices==null)return null;
+  for(Voice v:voices){
+   if(v.getLocale()==null||!"en".equalsIgnoreCase(v.getLocale().getLanguage()))continue;
+   int score=v.getQuality();
+   if("US".equalsIgnoreCase(v.getLocale().getCountry()))score+=120;
+   if(!v.isNetworkConnectionRequired())score+=80;
+   String n=v.getName().toLowerCase(java.util.Locale.US);
+   if(n.contains("tpf")||n.contains("iob")||n.contains("iol")||n.contains("sfg")||n.contains("neural")||n.contains("wavenet")||n.contains("natural"))score+=250;
+   if(n.contains("local")&&v.getQuality()>=Voice.QUALITY_HIGH)score+=90;
+   if(v.getLatency()<=Voice.LATENCY_NORMAL)score+=30;
+   if(score>bestScore){bestScore=score;best=v;}
+  }
+  return best;
+ }
  public void onCreate(Bundle b){
   super.onCreate(b);
   w=new WebView(this);w.setBackgroundColor(0xff100933);
@@ -22,7 +38,10 @@ public class Main extends Activity {
   t=new TextToSpeech(this,status->{
    if(status!=0)return;
    t.setLanguage(java.util.Locale.US);
-   java.util.Set<Voice> voices=t.getVoices(); if(voices!=null)for(Voice voice:voices)if(!voice.isNetworkConnectionRequired()&&voice.getLocale().equals(java.util.Locale.US)){t.setVoice(voice);break;}
+   Voice best=pickBestVoice(t.getVoices());
+   if(best!=null)t.setVoice(best);
+   t.setSpeechRate(1.04f);
+   t.setPitch(1.03f);
    t.setOnUtteranceProgressListener(new UtteranceProgressListener(){
     public void onStart(String id){}
     public void onDone(String id){js("speechDone("+id+")");}
