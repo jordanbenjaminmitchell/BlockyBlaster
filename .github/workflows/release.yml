@@ -1,0 +1,24 @@
+name: Publish verified 6.2 downloads
+on:
+  push:
+    branches: [publish-6.2]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify files and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cat parts/BlockyBlaster-6.2.apk.* > BlockyBlaster-6.2.apk
+          cat parts/BlockyBlaster-6.2-Windows.zip.* > BlockyBlaster-6.2-Windows.zip
+          sha256sum -c SHA256SUMS
+          gh release create v6.2 BlockyBlaster-6.2.apk BlockyBlaster-6.2-Windows.zip SHA256SUMS \
+            --target e6da0e626140838bb68c677b0efe9f90f74b40fc --title 'Blocky Blaster 6.2' --latest \
+            --notes 'Android and Windows builds of the Godot edition. Includes six pilot slots, 96 active stickers and restored reward choices after restarting. Android uses the same signing certificate as 4.1. Older Java saves do not transfer.'
