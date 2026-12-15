@@ -1,421 +1,114 @@
-# Blocky Blaster • 351 upgrades
+# The 96 active stickers
 
-## Gem Color
+The full data file retains older entries for save compatibility.
 
-- **🌙 Sapphire Moon** (Common) Clear an all-Sapphire line to queue a Moon in your next tray. · line
-- **🌈 Quad Factory** (Uncommon) Clear a Quad Spectrum line (all 4 Gems) to queue a Star and Rainbow. · line
-- **💣 Perfect Harmony** (Common) Clear a single-Gem Monochrome line to triple your move score (x3). · line
-- **🔊 Color Echo** (Rare) Add your previous line's color bonus onto this line. · line
-- **💣 Almost Pure** (Uncommon) A line missing just 1 matching Gem still gets the full x10 Monochrome bonus. · line
-- **💣 Ruby Burst** (Epic) Clear a line with 5+ Ruby gems to blast a 3x3 ring in the middle. · line
-- **💣 Sapphire Tide** (Common) Every Sapphire gem in a cleared line adds +35 bonus points. · line
-- **🪙 Topaz Jackpot** (Rare) Clear a line with 4+ Topaz gems for a random +100 to +999 bonus. · line
-- **💣 Emerald Surge** (Uncommon) Each Emerald gem in a cleared line boosts your score by x1.15. · line
-- **💣 Emerald Mint** (Legendary) Clear a line with 5+ Emerald gems to earn +1 Reroll. · line
-- **💣 Ruby Shield** (Common) Clear a line with 5+ Ruby gems to protect your combo streak on your next miss. · line
-- **💣 Topaz Rim** (Uncommon) Clear a line with Topaz at both ends to blast the entire outer rim. · line
-- **💣 Two-Tone** (Common) Clear a line with exactly 2 Gem colors to double its line score. · line
-- **⚡ Neon Bridge** (Rare) Clear a line with the same Gem at both ends to queue a Lightning. · line
-- **🌈 Quad Crown** (Uncommon) Clear a Quad Spectrum line (all 4 Gems) to multiply your move by x4. · line
-- **☀ Twin Topaz** (Epic) Two Topaz gems side by side in the middle of a cleared line queue a Sun. · line
-- **💣 Gem Relay** (Common) Clear two lines in a row led by the same Gem color for x2 score. · line
-- **👯 Sapphire Twins** (Rare) Clear a line with 5+ Sapphire gems to queue two Clones. · line
-- **💎 Emerald Cut** (Uncommon) Clear a line with exactly 1 Emerald gem to queue a Diamond. · line
-- **💣 Prism Weave** (Legendary) Clear a line where no two adjacent gems share a color for x4 score. · line
-- **⭐ Spotlight Star** (Common) Clear a line led by the Stage Spotlight Gem to double its line score. · line
-- **🔥 Ruby Furnace** (Uncommon) Every Ruby gem in a cleared line adds +35 bonus points. · line
-- **🪙 Topaz Shine** (Common) Every Topaz gem in a cleared line adds +35 bonus points. · line
-- **🔮 Emerald Gleam** (Rare) Every Emerald gem in a cleared line adds +35 bonus points. · line
-- **🌈 Balanced Four** (Uncommon) Clear a line with at least 2 of every single Gem color for x6 score! · line
-- **💣 Chameleon** (Epic) 33% chance a placed piece copies its neighbor's Gem color to build Monochrome lines. · before
-- **💣 Ruby Shift** (Common) Every 3rd piece you place turns solid Ruby. · before
-- **💣 Sapphire Halves** (Rare) Triangle half pieces automatically turn Sapphire when placed. · before
-- **💣 Topaz Rush** (Uncommon) Big pieces (5+ gems) automatically turn Topaz. · before
-- **💣 Emerald Streak** (Legendary) While on a combo streak, every piece you place turns Emerald. · before
-- **🌈 Quad Brush** (Common) Every 4th piece is painted in all 4 Gem colors to set up Quad Spectrum lines. · before
-- **⭐ Spotlight Tint** (Uncommon) Every 3rd piece automatically turns into the Stage Spotlight Gem. · before
-- **💣 Sapphire Edge** (Common) Pieces placed along the left edge turn Sapphire. · before
-- **💣 Ruby Floor** (Rare) Pieces touching the bottom edge turn Ruby. · before
-- **💣 Ruby Rush** (Uncommon) Earn double placement points for every Ruby gem you drop. · place
-- **🪙 Golden Touch** (Epic) Every Topaz gem you place has a 1-in-3 chance to become Gold. · place
-- **💣 Contrast Spark** (Common) Earn +15 bonus points for every different-colored neighbor touching your piece. · place
-- **🎨 Topaz Splash** (Rare) Topaz gems paint all 4 adjacent neighbors Topaz when placed. · place
-- **💣 Gem Choir** (Uncommon) Earn +25 bonus points for each distinct Gem color currently on the board. · place
-- **🚀 Ruby Rocket** (Legendary) Place a piece with 4+ Ruby gems to queue a Rocket. · place
-- **💣 Sapphire Jet** (Common) Fuse a Sapphire triangle half to blast all 4 adjacent neighbors. · place
-- **💣 Mix Tape** (Uncommon) Multi-colored pieces boost your move score by x1.6. · place
-- **🎨 Emerald Column** (Common) Emerald pieces paint their entire column Emerald. · place
-- **🍀 Lucky Emerald** (Rare) Having 8+ Emerald gems on the board queues a Lucky. · place
-- **💫 Solar Wind** (Uncommon) Place Topaz next to Ruby to queue a Comet. · place
-- **🎨 Color Crush** (Epic) Touch 5+ matching-color neighbors in one drop to queue a Paint gem. · place
-- **🎨 Sapphire Wave** (Common) Sapphire pieces paint their entire row Sapphire. · place
-- **🔥 Ruby Chain** (Rare) Placing a Ruby piece next to 3+ Ruby gems immediately queues a Fire. · place
+## Common
 
-## Special Forge
+- **Sapphire Moon** — Clear an all-Sapphire line to queue a Moon in your next tray.
+- **Perfect Harmony** — Clear a single-Gem Monochrome line to triple your move score (x3).
+- **Sapphire Tide** — Every Sapphire gem in a cleared line adds +35 bonus points.
+- **Ruby Shield** — Clear a line with 5+ Ruby gems to protect your combo streak on your next miss.
+- **Two-Tone** — Clear a line with exactly 2 Gem colors to double its line score.
+- **Gem Relay** — Clear two lines in a row led by the same Gem color for x2 score.
+- **Spotlight Star** — Clear a line led by the Stage Spotlight Gem to double its line score.
+- **Topaz Shine** — Every Topaz gem in a cleared line adds +35 bonus points.
+- **Ruby Shift** — Every 3rd piece you place turns solid Ruby.
+- **Quad Brush** — Every 4th piece is painted in all 4 Gem colors to set up Quad Spectrum lines.
+- **Sapphire Edge** — Pieces placed along the left edge turn Sapphire.
+- **Contrast Spark** — Earn +15 bonus points for every different-colored neighbor touching your piece.
+- **Sapphire Jet** — Fuse a Sapphire triangle half to blast all 4 adjacent neighbors.
+- **Emerald Column** — Emerald pieces paint their entire column Emerald.
+- **Sapphire Wave** — Sapphire pieces paint their entire row Sapphire.
+- **Star Nursery** — About 1 in 6 plain gems dealt to your tray becomes a Star.
+- **Rainbow Party** — About 1 in 6 plain gems dealt to your tray becomes a Rainbow.
+- **Frostbite** — About 1 in 6 plain gems dealt to your tray becomes a Ice.
+- **Star Split** — When triangle halves appear in your tray, load them with a Moon and Star.
+- **Dual Harmony** — Clearing a line with a Dual-Color fused triangle adds +300 bonus points.
+- **Shape Shifter** — Unlock the Mirror button (once per tray) to flip any piece horizontally.
+- **City Lights** — After any line clear, paint all outer-rim gems Topaz to line up Monochrome clears.
+- **Gold Insurance** — Trigger 3+ Gold gems in one move to earn +1 Rescue.
 
-- **💣 Boom Buddy** (Uncommon) About 1 in 6 plain gems dealt to your tray becomes a Bomb. · deal
-- **🌙 Moon Garden** (Legendary) About 1 in 6 plain gems dealt to your tray becomes a Moon. · deal
-- **⭐ Star Nursery** (Common) About 1 in 6 plain gems dealt to your tray becomes a Star. · deal
-- **⚡ Storm Chaser** (Uncommon) About 1 in 6 plain gems dealt to your tray becomes a Lightning. · deal
-- **🌈 Rainbow Party** (Common) About 1 in 6 plain gems dealt to your tray becomes a Rainbow. · deal
-- **🪙 Mint Press** (Rare) About 1 in 6 plain gems dealt to your tray becomes a Gold. · deal
-- **💎 Diamond Mine** (Uncommon) About 1 in 6 plain gems dealt to your tray becomes a Diamond. · deal
-- **🔥 Firestarter** (Epic) About 1 in 6 plain gems dealt to your tray becomes a Fire. · deal
-- **❄ Frostbite** (Common) About 1 in 6 plain gems dealt to your tray becomes a Ice. · deal
-- **🕳 Dark Matter** (Rare) About 1 in 6 plain gems dealt to your tray becomes a Black Hole. · deal
-- **✖ Big Times** (Uncommon) About 1 in 6 plain gems dealt to your tray becomes a Multiplier. · deal
-- **👯 Copy Shop** (Legendary) About 1 in 6 plain gems dealt to your tray becomes a Clone. · deal
-- **🧲 Pole Star** (Common) About 1 in 6 plain gems dealt to your tray becomes a Magnet. · deal
-- **🎁 Gift Wrap** (Uncommon) About 1 in 6 plain gems dealt to your tray becomes a Mystery. · deal
-- **🌀 Wormhole** (Common) About 1 in 6 plain gems dealt to your tray becomes a Portal. · deal
-- **🚀 Rocket Rally** (Rare) About 1 in 6 plain gems dealt to your tray becomes a Rocket. · deal
-- **🔮 Crystal Cave** (Uncommon) About 1 in 6 plain gems dealt to your tray becomes a Crystal. · deal
-- **☄ Rock Rain** (Epic) About 1 in 6 plain gems dealt to your tray becomes a Meteor. · deal
-- **🃏 Joker Club** (Common) About 1 in 6 plain gems dealt to your tray becomes a Wildcard. · deal
-- **💰 Treasure Map** (Rare) About 1 in 6 plain gems dealt to your tray becomes a Treasure. · deal
-- **☀ Sunrise** (Uncommon) About 1 in 6 plain gems dealt to your tray becomes a Sun. · deal
-- **💫 Comet Tail** (Legendary) About 1 in 6 plain gems dealt to your tray becomes a Comet. · deal
-- **🔦 Laser Tag** (Common) About 1 in 6 plain gems dealt to your tray becomes a Laser. · deal
-- **👻 Phantom** (Uncommon) About 1 in 6 plain gems dealt to your tray becomes a Ghost. · deal
-- **🔊 Echo Bay** (Common) About 1 in 6 plain gems dealt to your tray becomes a Echo. · deal
-- **🍀 Lucky Pebble** (Rare) About 1 in 6 plain gems dealt to your tray becomes a Lucky. · deal
-- **🍮 Jelly Jam** (Uncommon) About 1 in 6 plain gems dealt to your tray becomes a Jelly. · deal
-- **🌟 Nova Bloom** (Epic) About 1 in 6 plain gems dealt to your tray becomes a Supernova. · deal
-- **🎨 Paint Pot** (Common) About 1 in 6 plain gems dealt to your tray becomes a Paint. · deal
-- **🌌 Milky Way** (Rare) About 1 in 6 plain gems dealt to your tray becomes a Galaxy. · deal
-- **🛸 UFO Patrol** (Uncommon) About 1 in 6 plain gems dealt to your tray becomes a UFO. · deal
-- **🚀 Launch Pad** (Legendary) Always put a Rocket on the 3rd piece of every tray. · deal
-- **🛸 Alien Visit** (Common) Always put a UFO on the smallest piece of every tray. · deal
-- **💣 Twin Engines** (Uncommon) Both ends of every 4+ gem piece become Bombs. · deal
-- **🌙 Star Split** (Common) When triangle halves appear in your tray, load them with a Moon and Star. · deal
-- **⭐ Spotlight Forge** (Rare) Every Spotlight Gem piece in your tray gets a Star on its first gem. · deal
-- **💫 Comet Dock** (Uncommon) Every 3rd tray loads a Comet onto the middle piece. · deal
-- **🌈 Prism Dock** (Epic) Every 3rd tray loads a Rainbow onto the 1st piece. · deal
-- **💎 Diamond Dock** (Common) Every 4th tray loads a Diamond onto the largest piece. · deal
+## Uncommon
 
-## Line Craft
+- **Quad Factory** — Clear a Quad Spectrum line (all 4 Gems) to queue a Star and Rainbow.
+- **Almost Pure** — A line missing just 1 matching Gem still gets the full x10 Monochrome bonus.
+- **Emerald Surge** — Each Emerald gem in a cleared line boosts your score by x1.15.
+- **Topaz Rim** — Clear a line with Topaz at both ends to blast the entire outer rim.
+- **Quad Crown** — Clear a Quad Spectrum line (all 4 Gems) to multiply your move by x4.
+- **Emerald Cut** — Clear a line with exactly 1 Emerald gem to queue a Diamond.
+- **Ruby Furnace** — Every Ruby gem in a cleared line adds +35 bonus points.
+- **Balanced Four** — Clear a line with at least 2 of every single Gem color for x6 score!
+- **Topaz Rush** — Big pieces (5+ gems) automatically turn Topaz.
+- **Spotlight Tint** — Every 3rd piece automatically turns into the Stage Spotlight Gem.
+- **Ruby Rush** — Earn double placement points for every Ruby gem you drop.
+- **Gem Choir** — Earn +25 bonus points for each distinct Gem color currently on the board.
+- **Mix Tape** — Multi-colored pieces boost your move score by x1.6.
+- **Solar Wind** — Place Topaz next to Ruby to queue a Comet.
+- **Boom Buddy** — About 1 in 6 plain gems dealt to your tray becomes a Bomb.
+- **Storm Chaser** — About 1 in 6 plain gems dealt to your tray becomes a Lightning.
+- **Diamond Mine** — About 1 in 6 plain gems dealt to your tray becomes a Diamond.
+- **Big Times** — About 1 in 6 plain gems dealt to your tray becomes a Multiplier.
+- **Rocket Fuel** — Fusing two triangle halves immediately fires a Rocket across that row.
+- **Last Second** — When the clock hits zero, automatically gain +5 seconds (once per stage).
 
-- **⭐ Horizon** (Rare) Every cleared row adds +100 bonus points before color bonuses. · line
-- **⭐ Sky High** (Uncommon) Cleared columns gain +20 bonus points per step from left to right. · line
-- **💰 Top Shelf** (Legendary) Clearing the top row queues a Treasure. · line
-- **💣 Rock Bottom** (Common) Clearing the bottom row also blasts the row directly above it. · line
-- **⭐ Outer Ring** (Uncommon) Clearing any outer edge row or column triples your move (x3). · line
-- **⭐ Core Drill** (Common) Clearing a center row or column blasts the middle 4 squares. · line
-- **⭐ Domino Effect** (Rare) Clearing a row also blasts the entire row below it. · line
-- **⭐ Side Swipe** (Uncommon) Clearing a column also blasts the column to its left. · line
-- **🌀 Mirror Lake** (Epic) Every cleared line also blasts its opposite reflection across the board. · line
-- **⭐ Zipper** (Common) Clearing a row also blasts its matching column (and vice versa). · line
-- **⭐ Cross Stitch** (Rare) Switch between clearing a row and a column to double your move (x2). · line
-- **🔦 Parallel** (Uncommon) Clear two rows in a row to queue a Laser. · line
-- **⭐ Repeat Lane** (Legendary) Clear the exact same row or column twice in a row for x5 score. · line
-- **⭐ Staircase** (Common) Clear a row or column directly beside the previous one for +500 bonus points. · line
-- **🌙 Lunar Eclipse** (Uncommon) Every 7th cleared line pays +50 bonus points for every gem on the board. · line
-- **☀ First Light** (Common) Your first cleared line each stage queues a Sun. · line
-- **⭐ Line Cook** (Rare) Each line cleared this stage permanently adds +15 extra points to future lines. · line
-- **⭐ Clean Cut** (Uncommon) Clear a line with zero special blocks to triple its line score. · line
-- **🌙 Moon Landing** (Epic) Lines containing a Moon triple their color bonus (x3). · line
-- **🌟 Stargazer** (Common) Clearing a line with a Star queues a Supernova. · line
-- **⭐ Patchwork** (Rare) Every fused triangle square in a cleared line adds +200 bonus points. · line
-- **🌌 Full House** (Uncommon) Clear a line with 3+ special blocks to queue a Galaxy. · line
-- **⭐ Twin Peaks** (Legendary) A line tied for most common Gem color gains +2 to its color bonus. · line
-- **🎁 Odd Jobs** (Common) Every odd-numbered line clear queues a Mystery. · line
-- **⭐ Even Steven** (Uncommon) Every even-numbered line repeats your previous line's points. · line
-- **💣 Bookends** (Common) A special block at either end of a cleared line explodes both ends. · line
-- **⭐ Striped Socks** (Rare) Clear an alternating 2-Gem line to earn +1 Reroll. · line
-- **⭐ Middle Out** (Uncommon) Two matching Gems in the middle of a cleared line blast both center crossing lanes. · line
-- **⭐ Heavy Traffic** (Epic) Clearing lines while the board is over half full triples your move (x3). · line
-- **⚡ Short Circuit** (Common) Clearing a line with Lightning also blasts the main diagonal. · line
-- **⭐ Long Shot** (Rare) Clearing any 11+ square line on a shaped board triples its line score. · line
-- **⭐ Compact Cut** (Uncommon) Clearing a short 4-to-7 square line on a shaped board adds +250 bonus points. · line
-- **⭐ Column King** (Legendary) Every cleared column adds +100 bonus points before color bonuses. · line
-- **⭐ Dual Harmony** (Common) Clearing a line with a Dual-Color fused triangle adds +300 bonus points. · line
-- **⭐ Triple Gem** (Uncommon) Clear a line containing at least 3 of every color present for x2.5 score. · line
+## Rare
 
-## Score Surge
+- **Color Echo** — Add your previous line's color bonus onto this line.
+- **Topaz Jackpot** — Clear a line with 4+ Topaz gems for a random +100 to +999 bonus.
+- **Neon Bridge** — Clear a line with the same Gem at both ends to queue a Lightning.
+- **Sapphire Twins** — Clear a line with 5+ Sapphire gems to queue two Clones.
+- **Emerald Gleam** — Every Emerald gem in a cleared line adds +35 bonus points.
+- **Sapphire Halves** — Triangle half pieces automatically turn Sapphire when placed.
+- **Ruby Floor** — Pieces touching the bottom edge turn Ruby.
+- **Topaz Splash** — Topaz gems paint all 4 adjacent neighbors Topaz when placed.
+- **Lucky Emerald** — Having 8+ Emerald gems on the board queues a Lucky.
+- **Ruby Chain** — Placing a Ruby piece next to 3+ Ruby gems immediately queues a Fire.
+- **Mint Press** — About 1 in 6 plain gems dealt to your tray becomes a Gold.
+- **Dark Matter** — About 1 in 6 plain gems dealt to your tray becomes a Black Hole.
+- **Rocket Rally** — About 1 in 6 plain gems dealt to your tray becomes a Rocket.
+- **Treasure Map** — About 1 in 6 plain gems dealt to your tray becomes a Treasure.
+- **Lucky Pebble** — About 1 in 6 plain gems dealt to your tray becomes a Lucky.
+- **Milky Way** — About 1 in 6 plain gems dealt to your tray becomes a Galaxy.
+- **Spotlight Forge** — Every Spotlight Gem piece in your tray gets a Star on its first gem.
+- **Horizon** — Every cleared row adds +100 bonus points before color bonuses.
+- **Alien Tax** — Every 6th piece immediately calls a UFO to beam up the fullest column.
 
-- **⚡ Double Trouble** (Common) Clear 2 lines in one move to triple your score (x3). · end
-- **⚡ Combo Fever** (Rare) Each consecutive combo streak step adds +50% to your score boost. · end
-- **🔊 Echo Chamber** (Uncommon) 25% chance any line clear scores double (x2). · end
-- **⚡ Small but Mighty** (Epic) Placing a single 1-gem piece adds +120 bonus points. · end
-- **⚡ Giant Slayer** (Common) Big pieces (5+ gems) add 2^(piece size) bonus points. · end
-- **⚡ Corner King** (Rare) Placing any gem on a board corner doubles your move (x2). · end
-- **🍀 Jackpot** (Uncommon) 5% chance any line clear hits a massive x25 jackpot! · end
-- **✖ Hat Trick** (Legendary) Clear 3+ lines in one move to queue a Multiplier. · end
-- **⚡ Fresh Start** (Common) Your very first move of every stage gains +200 bonus points. · end
-- **⚡ Finale** (Uncommon) Placing the final piece of a tray doubles your move (x2). · end
-- **⚡ Comeback** (Common) After 3 moves without a clear, gain +60 bonus points per dry move. · end
-- **💎 Diamond Hands** (Rare) Each unused Reroll in your bank adds +25 bonus points every move. · end
-- **🍀 Lucky Seven** (Uncommon) Every 7th piece you place scores x7 points. · end
-- **⚡ Square Deal** (Epic) Square-shaped pieces (1x1, 2x2, 3x3) add +90 bonus points per side length. · end
-- **⚡ Sharp Turn** (Common) Fusing two triangle halves pays 60 x (color matches + 1)^2 bonus points. · end
-- **⚡ Vacuum** (Rare) Clearing the entire board completely empty pays +2,500 bonus points. · end
-- **🌟 Big Bang** (Uncommon) Destroying 20+ gems in a single move multiplies your score by x5. · end
-- **⚡ Solo Flight** (Legendary) Clearing exactly 1 line with no special triggers adds +350 bonus points. · end
-- **⚡ Spark Plug** (Common) Gain +40 bonus points for every special block still sitting on the board. · end
-- **⚡ Crowd Pleaser** (Uncommon) Gain +3 bonus points for every filled square on the board. · end
-- **⚡ Chain Mail** (Common) Each special block triggered in a move boosts score by x1.1 (stacks!). · end
-- **⚡ Triple Crown** (Rare) Every 3rd combo step pays your last cleared line's points a second time. · end
-- **⚡ Orbit** (Uncommon) Every 10 moves, permanently double your stage score scale (x2, x4...). · end
-- **⚡ Photo Finish** (Epic) Fusing triangles during an active combo adds +4 to your score boost. · end
-- **⭐ Rising Star** (Common) Add +6 bonus points multiplied by your current move count. · end
-- **💎 Pair Up** (Rare) Touch exactly 2 matching-color neighbors to queue a Diamond. · end
-- **⚡ High Five** (Uncommon) Touch 5+ matching-color neighbors to earn +55 bonus points per match. · end
-- **⚡ Zero Gravity** (Legendary) Placing a piece with zero matching neighbors boosts the move by x1.8. · end
-- **🌈 Rainbow Road** (Common) Each distinct type of special triggered in one move adds +50% score boost. · end
-- **⚡ Boss Bounty** (Uncommon) Every move during a Boss stage scores triple (x3). · end
-- **⭐ Star Tile Surge** (Common) Landing a piece on a golden Star Floor Tile triples that move (x3)! · end
-- **💎 Pure Fusion Crown** (Rare) Triggering a Pure Fusion (same-color triangles) doubles your move (x2). · end
-- **✖ Quad Finisher** (Uncommon) Clearing 3+ lines in one move multiplies your score by x4. · end
-- **⭐ Spotlight Streak** (Epic) Each Spotlight Gem clear this stage adds +100 bonus points to every clear. · end
-- **🚀 Overdrive** (Common) Reaching a 5x combo streak multiplies your move by x4. · end
-- **⚡ Clean Sweep** (Rare) Having fewer than 15 gems left on the board doubles your move (x2). · end
+## Epic
 
-## Tray Control
+- **Ruby Burst** — Clear a line with 5+ Ruby gems to blast a 3x3 ring in the middle.
+- **Twin Topaz** — Two Topaz gems side by side in the middle of a cleared line queue a Sun.
+- **Chameleon** — 33% chance a placed piece copies its neighbor's Gem color to build Monochrome lines.
+- **Golden Touch** — Every Topaz gem you place has a 1-in-3 chance to become Gold.
+- **Color Crush** — Touch 5+ matching-color neighbors in one drop to queue a Paint gem.
+- **Firestarter** — About 1 in 6 plain gems dealt to your tray becomes a Fire.
+- **Rock Rain** — About 1 in 6 plain gems dealt to your tray becomes a Meteor.
+- **Nova Bloom** — About 1 in 6 plain gems dealt to your tray becomes a Supernova.
+- **Prism Dock** — Every 3rd tray loads a Rainbow onto the 1st piece.
+- **Mirror Lake** — Every cleared line also blasts its opposite reflection across the board.
+- **Moon Landing** — Lines containing a Moon triple their color bonus (x3).
+- **Heavy Traffic** — Clearing lines while the board is over half full triples your move (x3).
+- **Small but Mighty** — Placing a single 1-gem piece adds +120 bonus points.
+- **Square Deal** — Square-shaped pieces (1x1, 2x2, 3x3) add +90 bonus points per side length.
+- **Photo Finish** — Fusing triangles during an active combo adds +4 to your score boost.
+- **Spotlight Streak** — Each Spotlight Gem clear this stage adds +100 bonus points to every clear.
+- **Triangle Foundry** — Every single tray guarantees a matching pair of Triangle Halves.
+- **Wild Spark** — ACTIVE TOOL: Start every stage with 2 Wild Sparks (tap ✨ to turn 20% of regular board blocks into random Special Blocks).
 
-- **🔮 Slim Deck** (Uncommon) Ban giant 5+ gem shapes from being dealt into your tray all stage. · start
-- **💣 Ruby Deck** (Legendary) Strongly bias your dealt trays toward Ruby gems for easy Monochrome lines. · start
-- **🪙 Topaz Deck** (Common) Strongly bias your dealt trays toward Topaz gems for easy Monochrome lines. · start
-- **🔮 Emerald Deck** (Uncommon) Strongly bias your dealt trays toward Emerald gems for easy Monochrome lines. · start
-- **🌙 Sapphire Deck** (Common) Strongly bias your dealt trays toward Sapphire gems for easy Monochrome lines. · start
-- **⭐ Spotlight Deck** (Rare) Bias your dealt trays toward the Stage Spotlight Gem automatically. · start
-- **🌈 Pure Trays** (Uncommon) Every dealt piece is guaranteed to be a solid single Gem color. · start
-- **💎 Triangle Foundry** (Epic) Every single tray guarantees a matching pair of Triangle Halves. · start
-- **💣 Tiny Trouble** (Common) Shrink huge 6+ gem pieces into a nimble single Bomb. · deal
-- **👯 Clone Army** (Rare) Replace the 3rd tray slot with a copy of your smallest piece. · deal
-- **🌈 Stretch** (Uncommon) Single 1-gem pieces expand into 2-gem dominoes. · deal
-- **🚀 Flat Pack** (Legendary) Flatten tall pieces sideways and arm the front with a Rocket. · deal
-- **⚡ High Rise** (Common) Stand wide pieces upright and arm the top with a Lightning. · deal
-- **🌀 Mirror** (Uncommon) Mirror the middle piece and load a Portal onto its corner. · deal
-- **🌈 Puzzle Pair** (Common) Every 2nd tray deals a matching pair of triangle halves. · deal
-- **🌈 Brick Oven** (Rare) Turn the 3rd tray piece into a solid 2x2 square. · deal
-- **🌈 Fence** (Uncommon) Turn the 3rd tray piece into a straight 3-gem bar. · deal
-- **🌈 Elbow Room** (Epic) Reshape awkward 4-gem pieces into neat L-elbows. · deal
-- **🌈 Trim** (Common) Snip 1 gem off pieces larger than 4 gems so they fit tighter gaps. · deal
-- **🌈 Outline** (Rare) Hollow out giant 3x3 blocks into an 8-gem ring. · deal
-- **⭐ Complete Me** (Uncommon) Upgrade triangle halves into full gems carrying a Star. · deal
-- **🔦 Slinky** (Legendary) Straighten bent 3-5 gem pieces into straight bars with a Laser. · deal
-- **💫 Pinwheel** (Common) Turn the 3rd piece into a 2x2 pinwheel loaded with a Star and Comet. · deal
-- **💣 Baby Boom** (Uncommon) Turn the 1st tray piece into a nimble single Bomb. · deal
-- **🚀 Rocket Ship** (Common) Every vertical bar in your tray starts with a Rocket. · deal
-- **⭐ Star Point** (Rare) Every bent piece gets a Star at its tip. · deal
-- **🪙 Heavy Metal** (Uncommon) Every big 5+ gem piece turns completely into Gold. · deal
-- **🌙 Square Dance** (Epic) Every 2x2 square starts with a Moon in one corner. · deal
-- **🌈 Balance** (Common) If all 3 tray pieces are big (3+ gems), shrink the middle one to 1 gem. · deal
-- **🌈 Little Dipper** (Rare) Dominoes gain two contrasting Gem colors and a Rainbow gem. · deal
-- **🔥 Fuse** (Uncommon) Every 3-gem piece becomes solid Ruby Fire. · deal
-- **🌈 Constellation** (Legendary) Reshape 5-gem pieces into symmetrical + crosses. · deal
-- **🌈 Shape Shifter** (Common) Unlock the Mirror button (once per tray) to flip any piece horizontally. · deal
-- **🎨 Color Sync** (Uncommon) Paint all 3 pieces in every dealt tray the exact same Gem color! · deal
-- **🌈 Quad Deal** (Common) Paint the 3 tray pieces in distinct Gem colors to fuel Quad Spectrum lines. · deal
-- **🌈 Domino Press** (Rare) Turn the 1st piece of every tray into a clean 2-gem domino. · deal
-- **🌈 Long Bar** (Uncommon) Turn the 2nd piece of every tray into a sleek 4-gem straight bar. · deal
-- **🌈 Twin Halves** (Epic) Whenever your tray has a 1-gem piece, convert Slots 1 & 2 into matching same-color Triangle Halves. · deal
-- **🃏 Wild Tip** (Common) The last gem of every 3+ gem piece becomes a Wildcard. · deal
-- **⭐ Spot Paint** (Rare) Slot 1 of every tray is automatically painted the Stage Spotlight Gem. · deal
-- **🌈 Compact Kit** (Uncommon) If any piece is wider than 3 squares, reshape it into a neat 2x2 square. · deal
-- **💎 Precision Dot** (Legendary) Every 2nd tray turns Slot 1 into a 1x1 Precision Gem with a Diamond. · deal
-- **🚀 Double Rocket** (Common) Straight bars of length 4+ carry Rockets on both ends. · deal
-- **🧲 Magnet Tip** (Uncommon) Bent L-pieces start with a Magnet on the corner. · deal
-- **🌈 Tri-Color** (Common) 3-gem pieces carry 3 distinct Gem colors to help finish Quad Spectrums. · deal
+## Legendary
 
-## Special Chain
-
-- **💣 Aftershock** (Rare) Bomb upgrade: Also blast a huge 5x5 outer ring around the Bomb. · special
-- **🌙 Moon Dust** (Uncommon) Moon upgrade: Queue 3 Stars into your next tray. · special
-- **⭐ Star Link** (Epic) Star upgrade: Trigger every other Star currently on the board. · special
-- **⚡ Thunder** (Common) Lightning upgrade: Also strike both columns next to the Lightning. · special
-- **🌈 Prism Break** (Rare) Rainbow upgrade: Clear every gem of one random Gem color across the board. · special
-- **🪙 Gold Mine** (Uncommon) Gold upgrade: Earn +1 Reroll whenever Gold triggers. · special
-- **💎 Diamond Cutter** (Legendary) Diamond upgrade: Slice both X-diagonals passing through the Diamond. · special
-- **🔥 Heat Wave** (Common) Fire upgrade: Ignite and clear every Ruby gem on the board. · special
-- **❄ Hailstorm** (Uncommon) Ice upgrade: Queue 2 Ice gems into your next tray. · special
-- **🕳 Event Horizon** (Common) Black Hole upgrade: Also consume all 4 outer corners of the board. · special
-- **✖ Compound Interest** (Rare) Multiplier upgrade: Add +100% to your score boost for every special hit this turn. · special
-- **👯 Copy Cat** (Uncommon) Clone upgrade: Queue a copy of the last different special you triggered. · special
-- **🧲 Iron Core** (Epic) Magnet upgrade: Pull in and trigger every Gold gem on the board. · special
-- **🎁 Surprise Party** (Common) Mystery upgrade: Queue a random special block into your next tray. · special
-- **🌀 Warp Drive** (Rare) Portal upgrade: Blast the opposite row and column across the board. · special
-- **🚀 Booster** (Uncommon) Rocket upgrade: Rocket blasts its entire column as well as its row! · special
-- **🔮 Crystal Ball** (Legendary) Crystal upgrade: Transform adjacent gems into Diamonds. · special
-- **☄ Extinction** (Common) Meteor upgrade: Crash shockwaves into all 4 corners of the board. · special
-- **💰 Pirate Ship** (Uncommon) Treasure upgrade: Queue a Rocket and a Gold into your next tray. · special
-- **☀ Solar Flare** (Common) Sun upgrade: Absorb every Topaz and Ruby gem on the board. · special
-- **💫 Comet Cross** (Rare) Comet upgrade: Comet slices BOTH diagonals in a giant X! · special
-- **🔦 Laser Sweep** (Uncommon) Laser upgrade: Laser also blasts its entire row! · special
-- **🔊 Sound Wave** (Epic) Echo upgrade: Repeat your last special payout twice. · special
-- **🍮 Sticky** (Common) Jelly upgrade: Turn the next piece in your tray into Jelly. · special
-- **🎨 Color Storm** (Rare) Paint upgrade: Paint triggers also convert every corner gem to that Gem color. · special
-- **🌌 Galaxy Nova** (Uncommon) Galaxy upgrade: Galaxy triggers also queue a Supernova into your next tray. · special
-- **🛸 Mothership** (Legendary) UFO upgrade: Also beam up every gem on the board matching the UFO's Gem color. · special
-- **🌟 Supernova** (Common) Triggering 2+ Stars in one move queues a Supernova and pays x5. · end
-- **⚡ Chain Lightning** (Uncommon) Triggering 3+ specials in one move queues 3 Lightnings. · end
-- **🛸 UFO Fleet** (Common) Triggering 2+ Rockets in one move calls a UFO into your next tray. · end
-
-## Board Mastery
-
-- **💎 Corner Purge** (Rare) After a line clear, automatically sweep any stray gems sitting in the 4 corners. · end
-- **⭐ Sky Lift** (Uncommon) After a double line clear, queue two Stars into your next tray. · end
-- **💎 Gem Surge** (Epic) Every 6th move awards +300 bonus points. · end
-- **💎 Fusion Pulse** (Common) After fusing two triangle halves, blast all 4 corners for bonus points. · end
-- **💎 Orbital Sweep** (Rare) Triggering 3+ specials in one move sweeps the entire outer rim of the board! · end
-- **⭐ Star Sight** (Uncommon) Every 5th move paints the remaining tray pieces to match the Stage Spotlight Gem. · end
-- **💰 Corner Shop** (Legendary) Any plain gem sitting in a board corner automatically upgrades to Treasure. · end
-- **💎 City Lights** (Common) After any line clear, paint all outer-rim gems Topaz to line up Monochrome clears. · end
-- **💣 Core Reactor** (Uncommon) Any gem in the center 4 squares automatically becomes a Bomb. · end
-- **💎 Mosaic** (Common) Every 4th move, any unjoined triangle halves fill into solid squares. · end
-- **💎 Rim Guard** (Rare) Every cleared line with a gem on the outer edge adds +120 bonus points. · end
-- **⭐ Star Harvester** (Uncommon) Landing on a golden Star Floor Tile queues a Star into your next tray. · end
-- **🌟 Meteor Deflector** (Epic) Deflecting a Meteor Shower rock also queues a Supernova! · end
-- **💎 Center Stage** (Common) Placing a gem on the center square blasts a 3x3 patch around it. · place
-- **💎 Gutter** (Rare) Placing a gem on any corner blasts all 4 corners. · place
-- **💎 Lawn Mower** (Uncommon) Every 8th move, automatically sweep the entire bottom row. · place
-- **💎 Spark Trail** (Legendary) Blast the square directly above every gem you place. · place
-- **💎 Trapdoor** (Common) Placing a single full 1x1 gem blasts its entire column. · place
-- **💎 Checkers** (Uncommon) Every 10th move, sweep every alternating checkerboard square. · place
-- **💎 Diagonal Dash** (Common) Fusing two triangle halves blasts both long X-diagonals. · place
-- **💎 Breathing Room** (Rare) Whenever 60+ gems fill the board, automatically clear the fullest row. · place
-- **💎 Solitude** (Uncommon) Every 3rd move, collect all isolated gems with no neighbors. · place
-- **💎 Twilight** (Epic) Every 9th move, sweep the entire top half of the board. · place
-- **💎 Edge Cutter** (Common) Placing a piece touching 2+ outer edges blasts the center 4 squares. · place
-- **💎 Twin Corners** (Rare) Placing a piece in a corner paints all other corners the same Gem color. · place
-
-## Market
-
-- **🔥 Allowance** (Uncommon) Start every stage with +1 extra Reroll. · start
-- **🔥 Boss Chest** (Legendary) Boss stages grant +4 bonus Rerolls at the start. · start
-- **🔥 Interest** (Common) Start every stage by doubling your saved Rerolls (up to +10). · start
-- **🔥 Safety Net** (Uncommon) If you enter a stage with 0 Rerolls, start with 2 Rerolls. · start
-- **🚀 Shooting Gallery** (Common) Spend 1 Reroll at stage start to queue 3 Rockets. · start
-- **🔥 Collector** (Rare) Start every stage with +1 Reroll for every 5 distinct boosts you own. · start
-- **🔥 Tip Jar** (Uncommon) Every 5th line cleared earns +1 Reroll. · end
-- **🔥 Double Pay** (Epic) Clearing 2+ lines in one move earns +2 Rerolls. · end
-- **🔥 Bingo** (Common) Triggering 5+ specials in one move lets you pick 2 rewards after the stage! · end
-- **🔥 Merge Bonus** (Rare) Every 3rd triangle fusion earns +1 Reroll. · end
-- **🔥 Stunt Pay** (Uncommon) Reach a 3x combo streak to guarantee an Epic card in your next reward. · end
-- **🔥 Quad Dividend** (Legendary) Every Quad Spectrum line (all 4 Gems) earns +1 Reroll. · end
-- **🔥 Black Card** (Common) Beating a Boss stage guarantees a Legendary reward offer. · start
-- **🔥 Two Scoops** (Uncommon) Every 4th stage grants 2 reward picks instead of 1. · start
-- **🔥 Family Album** (Common) Your first reward slot repeats a boost you already own so you can stack it. · start
-- **🔥 Trade Winds** (Rare) Unlock a once-per-stage button on the reward screen to swap your oldest boost. · start
-- **🔥 VIP Pass** (Uncommon) Every 3rd stage guarantees an Epic or Legendary reward offer. · start
-- **🛸 UFO Charter** (Epic) Spend 1 Reroll at stage start to queue 2 UFOs. · start
-
-## Active & Rescue
-
-- **🎨 Gem Painter** (Common) ACTIVE TOOL: Start every stage with 2 Paint charges (tap 🎨 then a tray piece to recolor it to the Spotlight Gem). · start
-- **🔦 Block Splitter** (Rare) ACTIVE TOOL: Start every stage with 2 Split charges (tap ✂️ then a tray piece to cut it into a nimble 2-gem domino). · start
-- **🧲 Gem Magnet** (Uncommon) ACTIVE TOOL: Start every stage with 1 Magnet Pulse (tap 🧲 to group your most common Gem color together). · start
-- **🌟 Wild Spark** (Epic) ACTIVE TOOL: Start every stage with 2 Wild Sparks (tap ✨ to turn 20% of regular board blocks into random Special Blocks). · start
-- **🌟 Spark Battery** (Uncommon) ACTIVE TOOL: Start every stage with +1 ✨ Wild Spark charge. · start
-- **🎨 Master Toolkit** (Uncommon) ACTIVE TOOL: Start every stage with +1 Paint, +1 Split, and +1 Tray Swap charge. · start
-- **❄ Second Chance** (Common) Gain 1 free board rescue per stage if you run out of space or moves. · start
-- **❄ Undo Star** (Rare) Start every stage with 2 Undo charges. · start
-- **❄ Lifeboat** (Uncommon) Start every stage with 1 free Tray Swap button. · start
-- **❄ Meteor Shield** (Epic) Start every stage with 1 free Corner Sweep button. · start
-- **👻 Parachute** (Common) Start every stage with a Ghost placement that can overlap existing gems. · start
-- **❄ Emergency Kit** (Rare) Boss stages grant +1 Rescue, +1 Tray Swap, and +1 Paint charge. · start
-- **🚀 Full Charge** (Uncommon) Start every stage with your Rocket/UFO Power Bar already full (3/3)! · start
-- **🎨 Paint Refill** (Legendary) Every 4th line clear grants +1 active Paint charge (🎨). · end
-- **🔦 Split Refill** (Common) Clearing 2+ lines in one move grants +1 active Split charge (✂️). · end
-- **🧲 Magnet Recharge** (Uncommon) Triggering 3+ specials in one move grants +1 active Magnet Pulse (🧲). · end
-- **🚀 Power Surge** (Common) Pure Fusion (same-color triangles) instantly fills +1 Rocket/UFO Power pip. · end
-- **❄ Time Machine** (Rare) Reach a 3x combo streak to earn +1 Undo. · end
-- **❄ Salvage** (Uncommon) Every 12 moves, earn +1 free Tray Swap. · end
-- **❄ Phoenix** (Epic) Clear the board completely empty to earn +1 Rescue. · end
-- **👻 Soft Landing** (Common) After 2 moves without a clear, your next piece becomes a Ghost (can overlap). · end
-- **🌙 Guardian** (Rare) Triggering a Moon shields your combo streak on your next miss. · end
-- **❄ Emergency Exit** (Uncommon) If 55+ gems crowd the board, earn a free Corner Sweep. · end
-- **❄ Spare Parts** (Legendary) Your first triangle fusion each stage earns +1 Tray Swap. · end
-- **🪙 Gold Insurance** (Common) Trigger 3+ Gold gems in one move to earn +1 Rescue. · end
-- **❄ Last Stand** (Uncommon) On move 10, spend 1 Reroll to gain +1 Rescue. · end
-- **⚡ Battery Pack** (Common) Every 5th move adds +1 pip to your Rocket/UFO Power Bar. · end
-- **🎨 Boss Battery** (Rare) Boss stages give +2 active Paint charges and +1 Corner Sweep. · end
-- **❄ Sweep Refill** (Uncommon) Fusing 2 triangles in a stage grants +1 Corner Sweep. · end
-- **👻 Ghost Refill** (Epic) Every 6th cleared line arms a Ghost placement for your next turn. · end
-
-## Wild Rules
-
-- **🕳 Pocket Universe** (Common) ACTIVE TOOL: Unlock a Pocket slot (📦) to stash 1 tray piece and swap it back anytime. · start
-- **🌙 Mirror World** (Rare) Start every stage with two Sapphire Moons pre-placed in opposite corners. · start
-- **☀ Solar System** (Uncommon) Start every stage with a Sun ringed by 8 Stars in the center. · start
-- **🕳 Double Deck** (Legendary) Double the natural spawn rate of all special blocks. · start
-- **🕳 Royal Court** (Common) Start every stage with half the bottom row pre-filled in Ruby. · start
-- **⭐ Star Field** (Uncommon) Add 3 extra golden Star Floor Tiles (★ x2) onto every shaped board! · start
-- **👻 Ghost Piece** (Common) Every 4th move arms a Ghost placement (can overlap gems) for your next turn. · place
-- **🕳 Four Corners** (Rare) Filling all 4 board corners detonates the entire board! · place
-- **🌟 Tic Tac Toe** (Uncommon) Filling the center 3x3 patch transforms the center into a Supernova and blasts it. · place
-- **🕳 Triplets** (Epic) Placing a gem next to 3+ same-color neighbors immediately blasts it. · place
-- **🕳 Lucky Dip** (Common) Every 5th move automatically triggers one special block on the board. · place
-- **🛸 Alien Tax** (Rare) Every 6th piece immediately calls a UFO to beam up the fullest column. · place
-- **🚀 Rocket Fuel** (Uncommon) Fusing two triangle halves immediately fires a Rocket across that row. · place
-- **🪙 Magic Number** (Legendary) Having exactly 13 gems on the board turns all 13 into Gold. · place
-- **🕳 Snake Eyes** (Common) Place two 1-gem pieces in a row to detonate the second one. · place
-- **🕳 Blackout** (Uncommon) Every 20th placement clears the entire board in one giant wave. · place
-- **💫 Comet Fusion** (Common) Fusing two same-color triangles fires a Comet down the diagonal! · place
-- **🔦 Laser Corner** (Rare) Placing a gem in any corner fires a Laser across the diagonal. · place
-- **⭐ Star Cascade** (Uncommon) Placing a piece on a golden Star Tile also blasts its 4 neighbors. · place
-- **🌟 Chain Reaction** (Epic) Placing a piece that touches 2+ existing specials immediately triggers them! · place
-
-## Cosmic Clock
-
-- **❄ Ice Age** (Common) Each Ice triggered freezes the Cosmic Rush clock for 3 seconds. · end
-- **❄ Frost Giant** (Rare) Each Ice triggered adds +2 frozen seconds to the clock. · end
-- **❄ Blizzard** (Uncommon) Triggering 2+ Ice in one move freezes 4 seconds and queues 3 Ice. · end
-- **🌙 Frozen Moon** (Legendary) Moon triggers have a 50% chance to freeze the clock for 4 seconds. · end
-- **⌛ Clockwork** (Common) Every 5th piece placed adds +1 second to the clock. · end
-- **⌛ Time Thief** (Uncommon) Gain +2 seconds on the clock for every line cleared. · end
-- **🪙 Golden Hour** (Common) Gold triggers have a 50% chance to add +3 seconds. · end
-- **💣 Time Bomb** (Rare) Triggering a Bomb adds +0.5 seconds per gem destroyed. · end
-- **🕳 Black Hole Clock** (Uncommon) Triggering a Black Hole freezes the clock for 6 seconds. · end
-- **🔥 Adrenaline Rush** (Epic) Double all points (x2) during the final 5 seconds. · end
-- **💎 Frozen Fortune** (Common) Triple all points (x3) while the clock is frozen. · end
-- **🚀 Speed Demon** (Rare) Moves under 2 seconds build a stacking +25% speed bonus. · end
-- **⌛ Perfect Timing** (Uncommon) Clear another line within 2 seconds to gain +3 seconds. · end
-- **🌙 Lunar Clock** (Legendary) Every 7th cleared line freezes the clock for 7 seconds. · end
-- **❄ Absolute Zero** (Legendary) Triggering 2+ Ice in one move freezes 3 x (Ice count)^2 seconds! · end
-- **❄ Brain Freeze** (Uncommon) Clear an all-Sapphire line to freeze the clock for 5 seconds. · line
-- **🌈 Quad Hourglass** (Common) Clear a Quad Spectrum line (all 4 Gems) to gain +6 seconds on the clock. · line
-- **🎨 Monochrome Moment** (Rare) Clear a single-Gem line to restore +5 seconds. · line
-- **⌛ Borrowed Time** (Uncommon) Start every Cosmic Rush stage with +10 extra seconds. · start
-- **🧊 Chrono Crystal** (Epic) About 1 in 10 dealt gems becomes a Chrono Crystal (+4s when cleared). · deal
-- **⌛ Snowball Effect** (Common) Each freeze makes your next freeze +0.25s longer. · clock
-- **⌛ Déjà Vu** (Rare) 25% chance to repeat your last time bonus. · clock
-- **⌛ Last Second** (Uncommon) When the clock hits zero, automatically gain +5 seconds (once per stage). · clock
-- **⌛ Time Dilation** (Legendary) Slow the Cosmic Rush clock down by 20%. · clock
-- **⌛ Temporal Echo** (Common) 25% chance a freeze repeats itself when it thaws. · clock
-
-## Special blocks
-
-- 💣 Bomb — Blast nearby squares
-- 🌙 Moon — Triple the next star in this move
-- ⭐ Star — Earn 150 bonus points
-- ⚡ Lightning — Strike a column
-- 🌈 Rainbow — Fill a missing gem color and win 70
-- 🪙 Gold — Bank 125 points
-- 💎 Diamond — Boost this move by 1.5x
-- 🔥 Fire — Burn connected gems of the same color
-- ❄ Ice — Double payouts of nearby gems hit next
-- 🕳 Black Hole — Swallow two rings
-- ✖ Multiplier — Double the move
-- 👯 Clone — Copy the previous special payout
-- 🧲 Magnet — Pull in a matching gem in every row
-- 🎁 Mystery — Win a surprise prize
-- 🌀 Portal — Open a blast at the opposite square
-- 🚀 Rocket — Explode the whole row and both fins
-- 🔮 Crystal — Earn points for empty spaces
-- ☄ Meteor — Crash into a random patch
-- 🃏 Wildcard — Match the most common gem color
-- 💰 Treasure — Cash in all special hits
-- ☀ Sun — Shoot rays in eight directions
-- 💫 Comet — Cut down the main diagonal through you
-- 🔦 Laser — Slice across the other diagonal
-- 👻 Ghost — Clear the farthest occupied corner
-- 🔊 Echo — Repeat the last line prize
-- 🍀 Lucky — Sometimes win 1500
-- 🍮 Jelly — Gather all matching wobbling gems
-- 🌟 Supernova — Detonate every special
-- 🎨 Paint — Paint neighbors your gem color
-- 🌌 Galaxy — Harvest your gem color everywhere
-- ⌛ Hourglass — Add two seconds
-- 🧊 Chrono Crystal — Release four seconds
-- 🛸 UFO — Beam up the fullest column for triple points
+- **Emerald Mint** — Clear a line with 5+ Emerald gems to earn +1 Reroll.
+- **Prism Weave** — Clear a line where no two adjacent gems share a color for x4 score.
+- **Emerald Streak** — While on a combo streak, every piece you place turns Emerald.
+- **Ruby Rocket** — Place a piece with 4+ Ruby gems to queue a Rocket.
+- **Moon Garden** — About 1 in 6 plain gems dealt to your tray becomes a Moon.
+- **Copy Shop** — About 1 in 6 plain gems dealt to your tray becomes a Clone.
+- **Comet Tail** — About 1 in 6 plain gems dealt to your tray becomes a Comet.
+- **Launch Pad** — Always put a Rocket on the 3rd piece of every tray.
+- **Top Shelf** — Clearing the top row queues a Treasure.
+- **Repeat Lane** — Clear the exact same row or column twice in a row for x5 score.
+- **Twin Peaks** — A line tied for most common Gem color gains +2 to its color bonus.
+- **Column King** — Every cleared column adds +100 bonus points before color bonuses.
+- **Hat Trick** — Clear 3+ lines in one move to queue a Multiplier.
+- **Solo Flight** — Clearing exactly 1 line with no special triggers adds +350 bonus points.
+- **Zero Gravity** — Placing a piece with zero matching neighbors boosts the move by x1.8.
+- **Ruby Deck** — Strongly bias your dealt trays toward Ruby gems for easy Monochrome lines.
