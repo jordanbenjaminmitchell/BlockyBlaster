@@ -1,5 +1,7 @@
 # Blocky Blaster 6.5
 
+**[Download Blocky Blaster 6.5 for Android (APK)](https://github.com/jordanbenjaminmitchell/BlockyBlaster/releases/download/v6.5/BlockyBlaster-6.5.apk)** · [Release notes and checksum](https://github.com/jordanbenjaminmitchell/BlockyBlaster/releases/tag/v6.5)
+
 [Download 6.5 source](https://github.com/jordanbenjaminmitchell/BlockyBlaster/archive/refs/heads/main.zip) · [Block effects](BlockEffects.md) · [Test instructions](Testing.md)
 
 Version 6.5 adds visible fire, ice armor, wood fragments and staggered chain reactions. Pick up another piece to speed up the remaining effects.
@@ -19,11 +21,11 @@ Tap a piece to rotate it. Complete a row or column to clear it, and fit two matc
 
 Choose Liam, Ezra, Mako, Omi, Opi or Lizzy. Nova is an alternate appearance for Lizzy. Browse the [96 active stickers](Catalog.md).
 
-## Play version 6.2
+## Windows
 
-[Android APK](https://github.com/jordanbenjaminmitchell/BlockyBlaster/releases/download/v6.2/BlockyBlaster-6.2.apk) · [Windows x64 ZIP](https://github.com/jordanbenjaminmitchell/BlockyBlaster/releases/download/v6.2/BlockyBlaster-6.2-Windows.zip) · [Release notes and checksums](https://github.com/jordanbenjaminmitchell/BlockyBlaster/releases/tag/v6.2)
+[Windows x64 ZIP for 6.2](https://github.com/jordanbenjaminmitchell/BlockyBlaster/releases/download/v6.2/BlockyBlaster-6.2-Windows.zip) · [6.2 release notes](https://github.com/jordanbenjaminmitchell/BlockyBlaster/releases/tag/v6.2)
 
-For 6.5, open the source project in Godot. The prebuilt downloads above are for 6.2.
+For Windows 6.5, run the source project in Godot.
 
 ## Develop
 
