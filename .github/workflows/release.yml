@@ -1,0 +1,32 @@
+name: Publish verified Android 6.5
+on:
+  push:
+    branches: [publish-6.5]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify Android package
+        run: |
+          set -euo pipefail
+          cat parts/apk.* > BlockyBlaster-6.5.apk
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --verbose --print-certs BlockyBlaster-6.5.apk | tee signature.txt
+          grep -F '37fc6b9979c3c4e3158c9996ea24c95ace468b60f28be5c15e6dda2409c55984' signature.txt
+      - name: Publish signed APK and verify download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create v6.5 BlockyBlaster-6.5.apk SHA256SUMS --target 575225566791d42a63fabcb0ddb912fda80cc758 --title 'Blocky Blaster 6.5 for Android' --latest --notes 'Download BlockyBlaster-6.5.apk below to install or update on Android. This version adds fire and ice effects on individual blocks, staggered chain reactions, clearer placement previews and a move-by-move scoring breakdown. Signed with the same certificate as 6.4.'
+          mkdir downloaded
+          cd downloaded
+          curl -fLsS --retry 5 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/v6.5/BlockyBlaster-6.5.apk" -o BlockyBlaster-6.5.apk
+          sha256sum -c ../SHA256SUMS
