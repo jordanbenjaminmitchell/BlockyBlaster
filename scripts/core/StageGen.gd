@@ -51,7 +51,7 @@ static func initial_state(run: Dictionary, attempt: int = 0) -> Dictionary:
 		"event": stage_ev, "phase2": false, "phase2_now": false, "event_fired": "",
 		"boss_counters_hit": 0, "b": board_arr, "armor": {},
 		"moves": 0, "score": 0, "best_move": 0, "points": 0, "lines": 0,
-		"scale": scale_val, "left": (14 if mode == 3 else 13) if boss_id == 6 else ((20 if mode == 3 else 19) + mini(6, int(level / 3) * 2)),
+		"scale": scale_val, "left": (15 if mode == 3 else 14) if boss_id == 6 else ((22 - mini(2, int((level - 1) / 2))) if mode == 3 else (19 + mini(6, int(level / 3) * 2))),
 		"ice": 0.0, "elapsed": 0.0, "clock": 60.0, "freezes": 0,
 		"combo": 0, "dry": 0, "next": [], "lit": [], "steps": [],
 		"rate": int(run.get("rate", 9)) + (6 if pilot == 0 else 0),
@@ -171,60 +171,59 @@ static func initial_state(run: Dictionary, attempt: int = 0) -> Dictionary:
 	GameEngine.deal(g)
 	return g
 
-static func create_stage(run: Dictionary) -> Dictionary:
-	for attempt in range(24):
-		var start := initial_state(run, attempt)
-		var sim := start.duplicate(true)
-		var path: Array = []
-		var limit := 13 if int(sim["mode"]) == 2 else (int(sim["left"]) if int(sim["mode"]) != 0 else 18)
-		for _n in range(limit):
-			var m: Variant = GameEngine.best_move(sim)
-			if m == null:
-				break
-			if int(sim["mode"]) == 2 and GameEngine.tick_clock(sim, 3.0):
-				break
-			path.append(m)
-			GameEngine.apply_move(sim, int(m[0]), int(m[1]), int(m[2]))
-		if path.size() < mini(limit, 9) and attempt < 23:
-			continue
+# A single windfall can beat the score goal. Line progress rewards board play.
+static func line_goal(mode: int, level: int) -> int:
+	match mode:
+		0: return 2 if level < 6 else 3
+		1: return 2 if level == 1 else (3 if level < 6 else 4)
+		2: return 2 if level < 3 else 3
+		_: return 3 if level < 4 else 4
 
-		# Decoupled target curve anchored to unbuffed baseline
+static func won(g: Dictionary) -> bool:
+	return int(g["score"]) >= int(g["target"]) and int(g["lines"]) >= int(g.get("line_goal", 0))
+
+static func create_stage(run: Dictionary) -> Dictionary:
+	var level := int(run.get("level",1))
+	var mode := int(run.get("mode",0))
+	var need := line_goal(mode,level)
+	var best := {}
+	var quality := -1.0
+	for attempt in range(8):
+		var start := initial_state(run,attempt)
+		var scale_n := int(start["scale"])
+		var floor_units := [1500+140*level,2400+410*level,1900+290*level,3200+600*level]
+		var floor_score := int(floor_units[mode])*scale_n
+		var limit := 17 if mode == 2 else (19 if mode == 0 else int(start["left"]))
 		var base_run := run.duplicate(true)
 		base_run["build"] = []
-		var base_sim := initial_state(base_run, attempt)
-		for _n in range(limit):
+		var base_sim := initial_state(base_run,attempt)
+		base_sim["target"] = floor_score
+		for i in range(limit):
 			var bm: Variant = GameEngine.best_move(base_sim)
-			if bm == null:
+			if bm == null or (mode == 2 and GameEngine.tick_clock(base_sim,3.0)):
 				break
-			if int(base_sim["mode"]) == 2 and GameEngine.tick_clock(base_sim, 3.0):
-				break
-			GameEngine.apply_move(base_sim, int(bm[0]), int(bm[1]), int(bm[2]))
-
-		var base_val := int(base_sim["score"])
-		var lvl := int(run.get("level", 1))
-		var mode := int(sim["mode"])
-		var pct := 65
-		if mode == 0:
-			pct = mini(86, 46 + lvl * 4)
-		elif mode == 2:
-			pct = mini(180, 62 + lvl * 11 + (14 if not String(sim["boss"]).is_empty() else 0))
-		elif mode == 3:
-			pct = 54 + lvl * 15
-		else:
-			var raw_pct := (44 + lvl * 7) if lvl <= 3 else ((64 + (lvl - 3) * 12) if lvl <= 7 else (112 + (lvl - 7) * 12))
-			pct = raw_pct + (8 if not String(sim["boss"]).is_empty() else 0)
-
-		var floor_mult := 100
-		if mode == 1:
-			floor_mult = 100 if lvl <= 3 else ((104 + (lvl - 3) * 10) if lvl <= 7 else (144 + (lvl - 7) * 12))
-		var floor_val := int((480 + lvl * 165) * int(start["scale"]) * floor_mult / 100)
-		var target := int(base_val * pct / 100)
-		if target < floor_val:
-			target = floor_val
+			GameEngine.apply_move(base_sim,bm[0],bm[1],bm[2])
+		# Avoid impossible targets after an unusual jackpot in the reference play.
+		var pct := [53+level*2,70+level*6,62+level*4,72+level*11]
+		var target := clampi(int(base_sim.score * pct[mode] / 100.0),floor_score, floor_score*2)
 		start["attempt"] = attempt
-		start["target"] = maxi(1, target)
-		return {"start": start, "path": path}
-
-	var fallback := initial_state(run, 0)
-	fallback["target"] = 1200 * int(fallback["scale"])
-	return {"start": fallback, "path": []}
+		start["line_goal"] = need
+		start["target"] = roundi(target/(50.0*scale_n))*50*scale_n
+		var sim := start.duplicate(true)
+		var path := []
+		for i in range(limit):
+			var move: Variant = GameEngine.best_move(sim)
+			if move == null or (mode == 2 and GameEngine.tick_clock(sim,3.0)):
+				break
+			path.append(move)
+			GameEngine.apply_move(sim,move[0],move[1],move[2])
+			if won(sim):
+				return {"start":start,"path":path}
+		var fit := (2.0 if sim.lines >= need else (1.0 if sim.lines >= 2 else 0.0)) + minf(float(sim.lines)/need,1.0) + minf(float(sim.score)/start.target,1.0)
+		if fit > quality:
+			quality = fit
+			best = {"start":start,"path":path,"score":sim.score,"lines":sim.lines}
+	# Keep generation bounded on unusually tight boards.
+	best.start.target = maxi(1,mini(best.start.target,best.score))
+	best.start.line_goal = maxi(2,mini(need,best.lines))
+	return {"start":best.start,"path":best.path}

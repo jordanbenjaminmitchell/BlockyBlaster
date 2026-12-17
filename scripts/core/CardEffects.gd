@@ -21,6 +21,8 @@ static func emit(g: Dictionary, event: String, e: Dictionary = {}) -> void:
 		var before_raw := float(e.get("raw", 0.0))
 		var res: String = _apply_card(g, c, e)
 		if not res.is_empty():
+			GameEngine.credit(g,String(c["name"]),float(g.get("base",0))-before_base)
+			GameEngine.boost(g,String(c["name"]),float(g.get("mul",1))/maxf(0.01,before_mul))
 			hits[cid] = int(hits.get(cid, 0)) + 1
 			var label := res
 			if label == "ok":
@@ -151,25 +153,34 @@ static func _apply_card(g: Dictionary, c: Dictionary, e: Dictionary) -> String:
 			if int(g.get("moves", 0)) % 3 == 0 and e.has("p"):
 				for a in e["p"]:
 					a["c"] = 0
+				if e.has("pos"):
+					GameEngine.record_fx(g, {"kind": "paint", "cells": PackedInt32Array(e["pos"]), "color": 0})
 				return "Ruby!"
 			return ""
 		"Quad Brush":
 			if int(g.get("moves", 0)) % 4 == 0 and e.has("p"):
 				var p_arr: Array = e["p"]
+				var pos_arr: Array = e.get("pos", [])
 				for i in range(p_arr.size()):
 					p_arr[i]["c"] = i % 4
+					if i < pos_arr.size():
+						GameEngine.record_fx(g, {"kind": "paint", "cells": PackedInt32Array([int(pos_arr[i])]), "color": i % 4})
 				return "4-Color!"
 			return ""
 		"Sapphire Edge":
 			if int(e.get("x", 99)) == 0 and e.has("p"):
 				for a in e["p"]:
 					a["c"] = 3
+				if e.has("pos"):
+					GameEngine.record_fx(g, {"kind": "paint", "cells": PackedInt32Array(e["pos"]), "color": 3})
 				return "Sapphire!"
 			return ""
 		"Topaz Rush":
 			if int(e.get("n", 0)) >= 5 and e.has("p"):
 				for a in e["p"]:
 					a["c"] = 1
+				if e.has("pos"):
+					GameEngine.record_fx(g, {"kind": "paint", "cells": PackedInt32Array(e["pos"]), "color": 1})
 				return "Topaz!"
 			return ""
 		"Spotlight Tint":
@@ -177,16 +188,23 @@ static func _apply_card(g: Dictionary, c: Dictionary, e: Dictionary) -> String:
 				var spot := int(g.get("spot_gem", 0))
 				for a in e["p"]:
 					a["c"] = spot
+				if e.has("pos"):
+					GameEngine.record_fx(g, {"kind": "paint", "cells": PackedInt32Array(e["pos"]), "color": spot})
 				return "Spotlight!"
 			return ""
 		"Sapphire Halves":
 			if e.has("p"):
-				var hit := false
-				for a in e["p"]:
-					if int(a.get("h", 0)) > 0:
-						a["c"] = 3
-						hit = true
-				return "Sapphire!" if hit else ""
+				var painted_h: Array[int] = []
+				var p_arr: Array = e["p"]
+				var pos_arr: Array = e.get("pos", [])
+				for i in range(p_arr.size()):
+					if int(p_arr[i].get("h", 0)) > 0:
+						p_arr[i]["c"] = 3
+						if i < pos_arr.size():
+							painted_h.append(int(pos_arr[i]))
+				if not painted_h.is_empty():
+					GameEngine.record_fx(g, {"kind": "paint", "cells": PackedInt32Array(painted_h), "color": 3})
+					return "Sapphire!"
 			return ""
 		"Ruby Floor":
 			if e.has("pos") and e.has("p"):
@@ -198,6 +216,7 @@ static func _apply_card(g: Dictionary, c: Dictionary, e: Dictionary) -> String:
 				if touches:
 					for a in e["p"]:
 						a["c"] = 0
+					GameEngine.record_fx(g, {"kind": "paint", "cells": PackedInt32Array(e["pos"]), "color": 0})
 					return "Ruby!"
 			return ""
 		"Chameleon":
@@ -208,12 +227,15 @@ static func _apply_card(g: Dictionary, c: Dictionary, e: Dictionary) -> String:
 							var nc := int(b[nb]["c"])
 							for a in e["p"]:
 								a["c"] = nc
+							GameEngine.record_fx(g, {"kind": "paint", "origin": int(nb), "cells": PackedInt32Array(e["pos"]), "color": nc})
 							return "Copied!"
 			return ""
 		"Emerald Streak":
 			if int(g.get("combo", 0)) >= 1 and e.has("p"):
 				for a in e["p"]:
 					a["c"] = 2
+				if e.has("pos"):
+					GameEngine.record_fx(g, {"kind": "paint", "cells": PackedInt32Array(e["pos"]), "color": 2})
 				return "Emerald!"
 			return ""
 
@@ -226,7 +248,10 @@ static func _apply_card(g: Dictionary, c: Dictionary, e: Dictionary) -> String:
 					if not fired_rows.has(ry):
 						fired_rows[ry] = true
 						g["rocket_row"] = ry
-						GameEngine.hit(g, geo.lines[ry])
+						var r_cells: PackedInt32Array = geo.lines[ry]
+						var cl_rf := GameEngine.claim_destroy_cells(g, r_cells)
+						GameEngine.record_fx(g, {"kind": "rocket", "origin": int(idx), "row": ry, "cells": r_cells, "colors": cl_rf["colors"], "specials": cl_rf["specials"], "step": 0})
+						GameEngine.hit(g, r_cells, 0)
 				return "Rocket Row!"
 			return ""
 		"Alien Tax":
@@ -243,7 +268,10 @@ static func _apply_card(g: Dictionary, c: Dictionary, e: Dictionary) -> String:
 						best_col = cx
 				if best_cnt > 0:
 					g["beam"] = best_col
-					GameEngine.hit(g, geo.lines[geo.size + best_col])
+					var u_cells: PackedInt32Array = geo.lines[geo.size + best_col]
+					var cl_at := GameEngine.claim_destroy_cells(g, u_cells)
+					GameEngine.record_fx(g, {"kind": "ufo_beam", "col": best_col, "cells": u_cells, "colors": cl_at["colors"], "specials": cl_at["specials"], "step": 0})
+					GameEngine.hit(g, u_cells, 0)
 					return "UFO Beam!"
 			return ""
 		"Contrast Spark":
@@ -267,33 +295,40 @@ static func _apply_card(g: Dictionary, c: Dictionary, e: Dictionary) -> String:
 				for idx in e["pos"]:
 					var tile: Variant = b[int(idx)]
 					if tile != null and (int(tile["c"]) == 3 or int(tile.get("c2", -1)) == 3):
-						GameEngine.hit(g, geo.near[int(idx)])
+						var nb_cells: PackedInt32Array = geo.near[int(idx)]
+						var cl_sj := GameEngine.claim_destroy_cells(g, nb_cells)
+						GameEngine.record_fx(g, {"kind": "bomb", "origin": int(idx), "cells": nb_cells, "colors": cl_sj["colors"], "specials": cl_sj["specials"], "step": 0})
+						GameEngine.hit(g, nb_cells, 0)
 						blasted = true
 				return "Jet Blast!" if blasted else ""
 			return ""
 		"Emerald Column":
 			if e.has("pos"):
-				var painted := false
+				var painted: Array[int] = []
 				for idx in e["pos"]:
 					var tile: Variant = b[int(idx)]
 					if tile != null and int(tile["c"]) == 2:
 						for ci in geo.lines[geo.size + geo.gx(int(idx))]:
 							if b[ci] != null:
 								b[ci]["c"] = 2
-								painted = true
-				return "Emerald Col!" if painted else ""
+								painted.append(ci)
+				if not painted.is_empty():
+					GameEngine.record_fx(g, {"kind": "paint", "cells": PackedInt32Array(painted), "color": 2})
+					return "Emerald Col!"
 			return ""
 		"Sapphire Wave":
 			if e.has("pos"):
-				var painted := false
+				var painted: Array[int] = []
 				for idx in e["pos"]:
 					var tile: Variant = b[int(idx)]
 					if tile != null and int(tile["c"]) == 3:
 						for ri in geo.lines[geo.gy(int(idx))]:
 							if b[ri] != null:
 								b[ri]["c"] = 3
-								painted = true
-				return "Sapphire Row!" if painted else ""
+								painted.append(ri)
+				if not painted.is_empty():
+					GameEngine.record_fx(g, {"kind": "paint", "cells": PackedInt32Array(painted), "color": 3})
+					return "Sapphire Row!"
 			return ""
 		"Ruby Rush":
 			if e.has("pos"):
@@ -338,14 +373,16 @@ static func _apply_card(g: Dictionary, c: Dictionary, e: Dictionary) -> String:
 			return ""
 		"Topaz Splash":
 			if e.has("pos"):
-				var painted := false
+				var painted: Array[int] = []
 				for idx in e["pos"]:
 					if b[int(idx)] != null and int(b[int(idx)]["c"]) == 1:
 						for nb in geo.near[int(idx)]:
 							if b[nb] != null:
 								b[nb]["c"] = 1
-								painted = true
-				return "Topaz Splash!" if painted else ""
+								painted.append(nb)
+				if not painted.is_empty():
+					GameEngine.record_fx(g, {"kind": "paint", "cells": PackedInt32Array(painted), "color": 1})
+					return "Topaz Splash!"
 			return ""
 		"Lucky Emerald":
 			var em := 0
@@ -377,6 +414,7 @@ static func _apply_card(g: Dictionary, c: Dictionary, e: Dictionary) -> String:
 					var tile: Variant = b[int(idx)]
 					if tile != null and int(tile["c"]) == 1 and int(tile.get("s", -1)) < 0 and CardCatalog.rnd(g, 3) == 0:
 						tile["s"] = 5
+						GameEngine.record_fx(g, {"kind": "sparkle", "cell": int(idx), "special": 5, "color": 1, "tag": "GOLD!"})
 						hit = true
 				return "+Gold" if hit else ""
 			return ""
@@ -489,7 +527,10 @@ static func _apply_card(g: Dictionary, c: Dictionary, e: Dictionary) -> String:
 					for i in geo.active:
 						if geo.is_edge(i) and b[i] != null:
 							rim.append(i)
-					GameEngine.hit(g, PackedInt32Array(rim))
+					var rim_p := PackedInt32Array(rim)
+					var cl_tr := GameEngine.claim_destroy_cells(g, rim_p)
+					GameEngine.record_fx(g, {"kind": "bomb", "origin": geo.center, "cells": rim_p, "colors": cl_tr["colors"], "specials": cl_tr["specials"], "gold": true, "step": 1})
+					GameEngine.hit(g, rim_p, 1)
 					return "Rim Blast!"
 			return ""
 		"Quad Crown":
@@ -545,7 +586,10 @@ static func _apply_card(g: Dictionary, c: Dictionary, e: Dictionary) -> String:
 			return ""
 		"Ruby Burst":
 			if int((e.get("freq", [0, 0, 0, 0]) as Array)[0]) >= 5:
-				GameEngine.hit(g, geo.ring(geo.center, 1))
+				var rb := geo.ring(geo.center, 1)
+				var cl_rb := GameEngine.claim_destroy_cells(g, rb)
+				GameEngine.record_fx(g, {"kind": "bomb", "origin": geo.center, "cells": rb, "colors": cl_rb["colors"], "specials": cl_rb["specials"], "step": 1})
+				GameEngine.hit(g, rb, 1)
 				return "3x3 Burst!"
 			return ""
 		"Twin Topaz":
@@ -564,7 +608,10 @@ static func _apply_card(g: Dictionary, c: Dictionary, e: Dictionary) -> String:
 				if b[r] != null:
 					refl.append(r)
 			if not refl.is_empty():
-				GameEngine.hit(g, PackedInt32Array(refl))
+				var refl_p := PackedInt32Array(refl)
+				var cl_ml := GameEngine.claim_destroy_cells(g, refl_p)
+				GameEngine.record_fx(g, {"kind": "echo_blast", "origin": int(l_arr[l_arr.size() / 2]), "target": int(refl[refl.size() / 2]), "cells": refl_p, "colors": cl_ml["colors"], "specials": cl_ml["specials"], "step": 1})
+				GameEngine.hit(g, refl_p, 1)
 				return "Mirror!"
 			return ""
 		"Moon Landing":
@@ -620,12 +667,14 @@ static func _apply_card(g: Dictionary, c: Dictionary, e: Dictionary) -> String:
 		# === END HOOKS ===
 		"City Lights":
 			if int(g.get("multi", 0)) > 0:
-				var painted := false
+				var painted: Array[int] = []
 				for i in geo.active:
 					if geo.is_edge(i) and b[i] != null:
 						b[i]["c"] = 1
-						painted = true
-				return "Rim Topaz!" if painted else ""
+						painted.append(i)
+				if not painted.is_empty():
+					GameEngine.record_fx(g, {"kind": "paint", "cells": PackedInt32Array(painted), "color": 1})
+					return "Rim Topaz!"
 			return ""
 		"Gold Insurance":
 			var tally: Dictionary = g.get("tally", {})

@@ -20,16 +20,59 @@ static func occupied(g: Dictionary) -> PackedInt32Array:
 			out.append(idx)
 	return PackedInt32Array(out)
 
-static func hit(g: Dictionary, cells: PackedInt32Array) -> void:
+static func hit(g: Dictionary, cells: PackedInt32Array, depth: int = 0) -> void:
 	var geo := BoardGeo.get_board(int(g["board"]))
 	var b: Array = g["b"]
 	var seen: Dictionary = g["seen"]
 	var queue: Array = g["queue"]
+	if not g.has("queue_depth"):
+		g["queue_depth"] = {}
+	var qd: Dictionary = g["queue_depth"]
 	var total := geo.size * geo.size
 	for i in cells:
 		if i >= 0 and i < total and geo.mask[i] == 1 and b[i] != null and not seen.has(i):
 			seen[i] = true
+			qd[i] = depth
 			queue.append(i)
+
+static func record_fx(g: Dictionary, ev: Dictionary) -> void:
+	if not g.has("fx_events"):
+		g["fx_events"] = []
+	(g["fx_events"] as Array).append(ev)
+
+## Atomically claims every unarmored, unclaimed occupied cell in `cells` so:
+##  1. Each destroyed block gets EXACTLY ONE definitive destruction animation (never double-broken!).
+##  2. Surviving armored/frozen blocks are NEVER claimed for wooden shatter (they only crack ice!).
+##  3. Returns exact color & special sticker IDs so delayed chain steps render intact proxies until hit.
+static func claim_destroy_cells(g: Dictionary, cells: PackedInt32Array) -> Dictionary:
+	var b: Array = g.get("b", [])
+	var armor: Dictionary = g.get("armor", {})
+	var seen: Dictionary = g.get("seen", {})
+	if not g.has("fx_claimed"):
+		g["fx_claimed"] = {}
+	var claimed: Dictionary = g["fx_claimed"]
+	var cols := {}
+	var specs := {}
+	for i in cells:
+		var idx := int(i)
+		if idx < 0 or idx >= b.size() or b[idx] == null:
+			continue
+		if armor.has(idx) or seen.has(idx):
+			continue
+		if claimed.has(idx):
+			continue
+		claimed[idx] = true
+		var td: Dictionary = b[idx]
+		cols[idx] = int(td.get("c", 0))
+		specs[idx] = int(td.get("s", -1))
+	return {"colors": cols, "specials": specs}
+
+static func capture_cell_colors(b: Array, cells: PackedInt32Array) -> Dictionary:
+	var out := {}
+	for i in cells:
+		if i >= 0 and i < b.size() and b[i] != null:
+			out[int(i)] = int((b[i] as Dictionary).get("c", 0))
+	return out
 
 static func add_time(g: Dictionary, secs: float) -> void:
 	if int(g["mode"]) != 2:
@@ -186,6 +229,7 @@ static func apply_board_manip(g: Dictionary) -> bool:
 		var overflow: Array = []
 		var b: Array = g["b"]
 		var armor: Dictionary = g["armor"]
+		var moved_list: Array = []
 		for i in geo.active:
 			if b[i] == null:
 				continue
@@ -197,6 +241,7 @@ static func apply_board_manip(g: Dictionary) -> bool:
 				t["h"] = (int(t["h"]) % 4) + 1
 			if geo.mask[ni] == 1 and next_b[ni] == null:
 				next_b[ni] = t
+				moved_list.append([i, ni, int(t["c"])])
 				if armor.has(i):
 					next_a[ni] = armor[i]
 			else:
@@ -212,6 +257,7 @@ static func apply_board_manip(g: Dictionary) -> bool:
 						break
 			if dest >= 0:
 				next_b[dest] = o["t"]
+				moved_list.append([int(o["i"]), dest, int(o["t"]["c"])])
 				if int(o["a"]) > 0:
 					next_a[dest] = o["a"]
 		g["b"] = next_b
@@ -219,11 +265,13 @@ static func apply_board_manip(g: Dictionary) -> bool:
 		sync_active_layer(g)
 		g["manip_uses"] = int(g["manip_uses"]) - 1
 		g["last_manip"] = manip
+		g["fx_events"] = [{"kind": "slide", "style": "rotate", "moves": moved_list}]
 		return true
 	elif manip == "gravity":
 		var b: Array = g["b"]
 		var armor: Dictionary = g["armor"]
 		var moved := 0
+		var moved_list: Array = []
 		for x in range(s):
 			for y in range(s - 2, -1, -1):
 				var i := y * s + x
@@ -233,7 +281,9 @@ static func apply_board_manip(g: Dictionary) -> bool:
 				while ty + 1 < s and geo.mask[(ty + 1) * s + x] == 1 and b[(ty + 1) * s + x] == null:
 					ty += 1
 				if ty != y:
-					b[ty * s + x] = b[i]
+					var dest_i := ty * s + x
+					moved_list.append([i, dest_i, int((b[i] as Dictionary).get("c", 0))])
+					b[dest_i] = b[i]
 					b[i] = null
 					moved += 1
 		if moved == 0:
@@ -241,6 +291,7 @@ static func apply_board_manip(g: Dictionary) -> bool:
 		sync_active_layer(g)
 		g["manip_uses"] = int(g["manip_uses"]) - 1
 		g["last_manip"] = manip
+		g["fx_events"] = [{"kind": "slide", "style": "gravity", "moves": moved_list}]
 		return true
 	return false
 
@@ -363,6 +414,7 @@ static func trigger_special(g: Dictionary, i: int, a: Dictionary) -> void:
 		g["q"] = {}
 	var tally: Dictionary = g["tally"]
 	tally[s] = int(tally.get(s, 0)) + 1
+	var accounted_before := float(g.get("accounted",0))
 	var start_base := float(g.get("base", 0.0))
 	g["base"] = start_base + 45.0
 	CardEffects.emit(g, "special", {"s": s, "i": i, "a": a})
@@ -379,18 +431,39 @@ static func trigger_special(g: Dictionary, i: int, a: Dictionary) -> void:
 				out.append(j)
 		return PackedInt32Array(out)
 
+	var step := int(g.get("cur_depth", 0)) + 1
 	match s:
-		0: hit(g, geo.ring(i, 1))
-		1: g["moon"] = true
+		0:
+			var ring0 := geo.ring(i, 1)
+			var cl0 := claim_destroy_cells(g, ring0)
+			record_fx(g, {"kind": "bomb", "origin": i, "cells": ring0, "colors": cl0["colors"], "specials": cl0["specials"], "step": step})
+			hit(g, ring0, step)
+		1:
+			g["moon"] = true
+			var stars_on_board: Array[int] = []
+			for sj in geo.active:
+				if b[sj] != null and int((b[sj] as Dictionary).get("s", -1)) == 2:
+					stars_on_board.append(sj)
+			record_fx(g, {"kind": "sparkle", "cell": i, "special": 1, "color": int(a["c"]), "targets": PackedInt32Array(stars_on_board), "step": step})
 		2:
-			g["base"] = float(g["base"]) + (450.0 if bool(g.get("moon", false)) else 150.0)
+			var moon_charged := bool(g.get("moon", false))
+			g["base"] = float(g["base"]) + (450.0 if moon_charged else 150.0)
 			g["moon"] = false
+			record_fx(g, {"kind": "sparkle", "cell": i, "special": 2, "color": int(a["c"]), "boosted": moon_charged, "step": step})
 		3:
-			hit(g, col)
+			var cl3 := claim_destroy_cells(g, col)
+			record_fx(g, {"kind": "lightning", "origin": i, "col": geo.gx(i), "cells": col, "colors": cl3["colors"], "specials": cl3["specials"], "step": step})
+			hit(g, col, step)
 			g["bolt_cols"].append(geo.gx(i))
-		4: g["base"] = float(g["base"]) + 70.0
-		5: g["base"] = float(g["base"]) + 125.0
-		6: g["mul"] = float(g["mul"]) * 1.5
+		4:
+			g["base"] = float(g["base"]) + 70.0
+			record_fx(g, {"kind": "sparkle", "cell": i, "special": 4, "color": int(a["c"]), "step": step})
+		5:
+			g["base"] = float(g["base"]) + 125.0
+			record_fx(g, {"kind": "sparkle", "cell": i, "special": 5, "color": int(a["c"]), "step": step})
+		6:
+			g["mul"] = float(g["mul"]) * 1.5
+			record_fx(g, {"kind": "sparkle", "cell": i, "special": 6, "color": int(a["c"]), "tag": "x1.5", "step": step})
 		7:
 			var visited := {i: true}
 			var q: Array[int] = [i]
@@ -403,15 +476,28 @@ static func trigger_special(g: Dictionary, i: int, a: Dictionary) -> void:
 			var arr: Array[int] = []
 			for k in visited.keys():
 				arr.append(int(k))
-			hit(g, PackedInt32Array(arr))
+			var ice_cells := PackedInt32Array(arr)
+			var cl7 := claim_destroy_cells(g, ice_cells)
+			record_fx(g, {"kind": "ice_chain", "origin": i, "cells": ice_cells, "colors": cl7["colors"], "specials": cl7["specials"], "step": step})
+			hit(g, ice_cells, step)
 		8:
-			for j in geo.ring(i, 1):
+			var fire_ring := geo.ring(i, 1)
+			for j in fire_ring:
 				g["cold"][j] = true
 			if String(g["boss"]) == "Freeze-Tag Clock":
 				g["base"] = float(g["base"]) + 500.0
-		9: hit(g, geo.ring(i, 2))
-		10: g["mul"] = float(g["mul"]) * 2.0
-		11: g["base"] = float(g["base"]) + float(g.get("last_special", 75.0))
+			record_fx(g, {"kind": "fire", "origin": i, "cells": fire_ring, "step": step})
+		9:
+			var bh_ring := geo.ring(i, 2)
+			var cl9 := claim_destroy_cells(g, bh_ring)
+			record_fx(g, {"kind": "black_hole", "origin": i, "cells": bh_ring, "colors": cl9["colors"], "specials": cl9["specials"], "step": step})
+			hit(g, bh_ring, step)
+		10:
+			g["mul"] = float(g["mul"]) * 2.0
+			record_fx(g, {"kind": "sparkle", "cell": i, "special": 10, "color": int(a["c"]), "tag": "x2!", "step": step})
+		11:
+			g["base"] = float(g["base"]) + float(g.get("last_special", 75.0))
+			record_fx(g, {"kind": "sparkle", "cell": i, "special": 11, "color": int(a["c"]), "step": step})
 		12:
 			var pull: Array[int] = []
 			for ry in range(geo.size):
@@ -419,32 +505,66 @@ static func trigger_special(g: Dictionary, i: int, a: Dictionary) -> void:
 					if same_color.call(j):
 						pull.append(j)
 						break
-			hit(g, PackedInt32Array(pull))
-		13: g["base"] = float(g["base"]) + float(CardCatalog.rnd(g, 501))
-		14: hit(g, geo.ring(geo.reflect(i), 1))
+			var pull_p := PackedInt32Array(pull)
+			var cl12 := claim_destroy_cells(g, pull_p)
+			record_fx(g, {"kind": "laser", "origin": i, "style": "row", "cells": pull_p, "colors": cl12["colors"], "specials": cl12["specials"], "step": step})
+			hit(g, pull_p, step)
+		13:
+			var jpts := CardCatalog.rnd(g, 501)
+			g["base"] = float(g["base"]) + float(jpts)
+			record_fx(g, {"kind": "sparkle", "cell": i, "special": 13, "color": int(a["c"]), "tag": "+%d" % jpts, "step": step})
+		14:
+			var refl_i := geo.reflect(i)
+			var echo_r := geo.ring(refl_i, 1)
+			var cl14 := claim_destroy_cells(g, echo_r)
+			record_fx(g, {"kind": "echo_blast", "origin": i, "target": refl_i, "cells": echo_r, "colors": cl14["colors"], "specials": cl14["specials"], "step": step})
+			hit(g, echo_r, step)
 		15:
 			var targets: Array[int] = []
 			for j in row:
 				targets.append(j)
 			for j in geo.near[i]:
 				targets.append(j)
-			hit(g, PackedInt32Array(targets))
-		16: g["base"] = float(g["base"]) + float((geo.active.size() - occupied(g).size()) * 3)
-		17: hit(g, geo.ring(CardCatalog.pick_int(g, geo.active), 1))
-		18: g["base"] = float(g["base"]) + 90.0
-		19: g["base"] = float(g["base"]) + float(int(g["hits"]) * 85)
+			var t_arr := PackedInt32Array(targets)
+			var cl15 := claim_destroy_cells(g, t_arr)
+			record_fx(g, {"kind": "rocket", "origin": i, "row": geo.gy(i), "cells": t_arr, "colors": cl15["colors"], "specials": cl15["specials"], "step": step})
+			hit(g, t_arr, step)
+		16:
+			g["base"] = float(g["base"]) + float((geo.active.size() - occupied(g).size()) * 3)
+			record_fx(g, {"kind": "sparkle", "cell": i, "special": 16, "color": int(a["c"]), "step": step})
+		17:
+			var tr_c := CardCatalog.pick_int(g, geo.active)
+			var tr_r := geo.ring(tr_c, 1)
+			var cl17 := claim_destroy_cells(g, tr_r)
+			record_fx(g, {"kind": "bomb", "origin": tr_c, "cells": tr_r, "colors": cl17["colors"], "specials": cl17["specials"], "gold": true, "step": step})
+			hit(g, tr_r, step)
+		18:
+			g["base"] = float(g["base"]) + 90.0
+			record_fx(g, {"kind": "sparkle", "cell": i, "special": 18, "color": int(a["c"]), "step": step})
+		19:
+			g["base"] = float(g["base"]) + float(int(g["hits"]) * 85)
+			record_fx(g, {"kind": "sparkle", "cell": i, "special": 19, "color": int(a["c"]), "step": step})
 		20:
 			var rays: Array[int] = []
 			for j in row: rays.append(j)
 			for j in col: rays.append(j)
 			for j in diag.call(1): rays.append(j)
 			for j in diag.call(-1): rays.append(j)
-			hit(g, PackedInt32Array(rays))
+			var rays_p := PackedInt32Array(rays)
+			var cl20 := claim_destroy_cells(g, rays_p)
+			record_fx(g, {"kind": "laser", "origin": i, "style": "star8", "cells": rays_p, "colors": cl20["colors"], "specials": cl20["specials"], "step": step})
+			hit(g, rays_p, step)
 		21:
-			hit(g, diag.call(1))
+			var d1: PackedInt32Array = diag.call(1)
+			var cl21 := claim_destroy_cells(g, d1)
+			record_fx(g, {"kind": "laser", "origin": i, "style": "diag1", "cells": d1, "colors": cl21["colors"], "specials": cl21["specials"], "step": step})
+			hit(g, d1, step)
 			g["slashes"].append([i, 1])
 		22:
-			hit(g, diag.call(-1))
+			var d2: PackedInt32Array = diag.call(-1)
+			var cl22 := claim_destroy_cells(g, d2)
+			record_fx(g, {"kind": "laser", "origin": i, "style": "diag2", "cells": d2, "colors": cl22["colors"], "specials": cl22["specials"], "step": step})
+			hit(g, d2, step)
 			g["slashes"].append([i, -1])
 		23:
 			var best_c := -1
@@ -454,41 +574,68 @@ static func trigger_special(g: Dictionary, i: int, a: Dictionary) -> void:
 					best_d = geo.dist(cidx, i)
 					best_c = cidx
 			if best_c >= 0:
-				hit(g, PackedInt32Array([best_c]))
-		24: g["base"] = float(g["base"]) + float(g.get("last_line", 60.0))
-		25: g["base"] = float(g["base"]) + (1500.0 if CardCatalog.rnd(g, 5) == 0 else 50.0)
+				var c_p := PackedInt32Array([best_c])
+				var cl23 := claim_destroy_cells(g, c_p)
+				record_fx(g, {"kind": "echo_blast", "origin": i, "target": best_c, "cells": c_p, "colors": cl23["colors"], "specials": cl23["specials"], "gold": true, "step": step})
+				hit(g, c_p, step)
+			else:
+				record_fx(g, {"kind": "sparkle", "cell": i, "special": 23, "color": int(a["c"]), "step": step})
+		24:
+			g["base"] = float(g["base"]) + float(g.get("last_line", 60.0))
+			record_fx(g, {"kind": "sparkle", "cell": i, "special": 24, "color": int(a["c"]), "step": step})
+		25:
+			var is_jp := CardCatalog.rnd(g, 5) == 0
+			g["base"] = float(g["base"]) + (1500.0 if is_jp else 50.0)
+			record_fx(g, {"kind": "sparkle", "cell": i, "special": 25, "color": int(a["c"]), "boosted": is_jp, "tag": "JACKPOT!" if is_jp else "+50", "step": step})
 		26:
 			var jellies: Array[int] = []
 			for j in geo.active:
 				if b[j] != null and int(b[j]["s"]) == 26:
 					jellies.append(j)
-			hit(g, PackedInt32Array(jellies))
+			var j_p := PackedInt32Array(jellies)
+			var cl26 := claim_destroy_cells(g, j_p)
+			record_fx(g, {"kind": "chain_arcs", "origin": i, "cells": j_p, "colors": cl26["colors"], "specials": cl26["specials"], "style": "time", "step": step})
+			hit(g, j_p, step)
 		27:
 			var specs: Array[int] = []
 			for j in geo.active:
 				if b[j] != null and int(b[j]["s"]) >= 0:
 					specs.append(j)
-			hit(g, PackedInt32Array(specs))
+			var s_p := PackedInt32Array(specs)
+			var cl27 := claim_destroy_cells(g, s_p)
+			record_fx(g, {"kind": "chain_arcs", "origin": i, "cells": s_p, "colors": cl27["colors"], "specials": cl27["specials"], "style": "gold", "step": step})
+			hit(g, s_p, step)
 		28:
+			var painted_c: Array[int] = []
 			for j in geo.ring(i, 1):
 				if b[j] != null:
 					b[j]["c"] = int(a["c"])
+					painted_c.append(j)
+			if not painted_c.is_empty():
+				record_fx(g, {"kind": "paint", "origin": i, "cells": PackedInt32Array(painted_c), "color": int(a["c"]), "step": step})
 		29:
 			var matching: Array[int] = []
 			for j in geo.active:
 				if same_color.call(j):
 					matching.append(j)
-			hit(g, PackedInt32Array(matching))
+			var m_p := PackedInt32Array(matching)
+			var cl29 := claim_destroy_cells(g, m_p)
+			record_fx(g, {"kind": "chain_arcs", "origin": i, "cells": m_p, "colors": cl29["colors"], "specials": cl29["specials"], "style": "comet", "step": step})
+			hit(g, m_p, step)
 		30:
 			if int(g["mode"]) == 2:
 				add_time(g, 2.0)
+				record_fx(g, {"kind": "sparkle", "cell": i, "special": 30, "color": int(a["c"]), "tag": "+2s", "step": step})
 			else:
 				g["base"] = float(g["base"]) + 120.0
+				record_fx(g, {"kind": "sparkle", "cell": i, "special": 30, "color": int(a["c"]), "tag": "+120", "step": step})
 		31:
 			if int(g["mode"]) == 2:
 				add_time(g, 4.0)
+				record_fx(g, {"kind": "sparkle", "cell": i, "special": 31, "color": int(a["c"]), "tag": "+4s", "step": step})
 			else:
 				g["base"] = float(g["base"]) + 180.0
+				record_fx(g, {"kind": "sparkle", "cell": i, "special": 31, "color": int(a["c"]), "tag": "+180", "step": step})
 		32:
 			var best_col: PackedInt32Array = PackedInt32Array()
 			var best_cnt := -1
@@ -504,9 +651,15 @@ static func trigger_special(g: Dictionary, i: int, a: Dictionary) -> void:
 					best_cnt = cnt
 					best_col = cl
 			if not best_col.is_empty():
-				hit(g, best_col)
+				var cl32 := claim_destroy_cells(g, best_col)
+				record_fx(g, {"kind": "ufo_beam", "col": geo.gx(best_col[0]), "cells": best_col, "colors": cl32["colors"], "specials": cl32["specials"], "step": step})
+				hit(g, best_col, step)
 				g["base"] = float(g["base"]) + float(40 * best_cnt)
 				g["beam"] = geo.gx(best_col[0])
+	var special_name: String = CardCatalog.SPECIAL_NAMES[s]
+	credit(g,special_name,float(g.base)-start_base-(float(g.get("accounted",0))-accounted_before))
+	if s in [6,10]:
+		boost(g,special_name,1.5 if s==6 else 2.0)
 	g["last_special"] = float(g["base"]) - start_base
 
 static func clear_line(g: Dictionary, l: PackedInt32Array, ln_idx: int) -> void:
@@ -567,6 +720,12 @@ static func clear_line(g: Dictionary, l: PackedInt32Array, ln_idx: int) -> void:
 		g["eclipse_lifted"] = true
 		g["boss_counter"] = "ECLIPSE LIFTED! +800"
 		g["base"] = float(g["base"]) + 800.0
+		var lifted_c: Array[int] = []
+		var dim_c := int(g.get("dim", -1))
+		for li_c in geo.active:
+			if b[li_c] != null and int((b[li_c] as Dictionary).get("c", -1)) == dim_c:
+				lifted_c.append(li_c)
+		record_fx(g, {"kind": "eclipse_lift", "cells": PackedInt32Array(lifted_c), "origin": int(l[l.size() / 2])})
 	if boss == "Paint Chameleon" and quad:
 		g["boss_counter"] = "PRISM BREAK! +900"
 		g["base"] = float(g["base"]) + 900.0
@@ -578,6 +737,7 @@ static func clear_line(g: Dictionary, l: PackedInt32Array, ln_idx: int) -> void:
 	if ln_idx < geo.size and pure:
 		var royals: Array = g["royals"]
 		if royals.has(dom_c):
+			boost(g,"Repeated pure color",3.0)
 			g["mul"] = float(g["mul"]) * 3.0
 		royals.append(dom_c)
 
@@ -606,12 +766,53 @@ static func clear_line(g: Dictionary, l: PackedInt32Array, ln_idx: int) -> void:
 	g["last_line"] = line_pts
 	g["base"] = float(g["base"]) + line_pts
 	var pat_lbl := ("ALL %s" % CardCatalog.COLORS[dom_c].to_upper()) if pure else ("ALL 4 COLORS" if quad else "LINE")
+	var line_name := ("Row %d" % (ln_idx+1)) if ln_idx < geo.size else ("Column %d" % (ln_idx+1-geo.size))
+	if pure or quad:
+		line_name += " • " + pat_lbl.capitalize()
+	if final_cm != 1.0:
+		line_name += " ×" + str(snappedf(final_cm,0.001))
+	credit(g,line_name,line_pts)
 	g["patterns"].append([pat_lbl, (per_block / 20.0) * float(e["factor"])])
 	for idx in l:
 		g["line_cells"][idx] = true
 	g["clear_lines"].append({"cells": l, "kind": "pure" if pure else ("quad" if quad else "norm")})
+	var cl_line := claim_destroy_cells(g, l)
+	record_fx(g, {"kind": "line", "cells": l, "style": "pure" if pure else ("quad" if quad else "norm"), "colors": cl_line["colors"], "specials": cl_line["specials"], "dom_c": dom_c, "step": 0})
 	g["prev"] = e
-	hit(g, l)
+	hit(g, l, 0)
+
+# The receipt is built from the same deltas used by the scoring code.
+static func credit(g: Dictionary, label: String, amount: float) -> void:
+	if amount == 0 or not g.has("ledger"):
+		return
+	var ledger: Dictionary = g.ledger
+	ledger[label] = float(ledger.get(label,0)) + amount
+	g.accounted += amount
+
+static func subtotal(g: Dictionary, label: String) -> void:
+	if g.has("ledger"):
+		credit(g,label,float(g.base)-float(g.accounted))
+
+static func boost(g: Dictionary, label: String, factor: float) -> void:
+	if factor == 1.0 or not g.has("boosts"):
+		return
+	var boosts: Dictionary = g.boosts
+	boosts[label] = float(boosts.get(label,1.0))*factor
+
+static func receipt(g: Dictionary) -> void:
+	subtotal(g,"Board bonus")
+	var history: Array = g.get("history",[])
+	var stickers := []
+	for effect in g.card_popups:
+		var detail := "%s  %s" % [effect.name,effect.label]
+		if not stickers.has(detail):
+			stickers.append(detail)
+	history.append({"turn":g.moves,"lines":g.multi,"combo":g.combo,"base":g.base,"mult":float(g.mul)+float(g.extra),
+		"scale":g.scale,"points":g.points,"total":g.score,"items":g.ledger,"boosts":g.boosts,"stickers":stickers})
+	if history.size() > 40:
+		history.pop_front()
+	g.history = history
+
 
 static func apply_move(g: Dictionary, k: int, x: int, y: int) -> bool:
 	var geo := BoardGeo.get_board(int(g["board"]))
@@ -631,6 +832,9 @@ static func apply_move(g: Dictionary, k: int, x: int, y: int) -> bool:
 		"n": p_arr.size(), "w": Pieces.piece_width(p_arr), "h": Pieces.piece_height(p_arr)
 	}
 	# Reset per-move accumulators
+	g["ledger"] = {}
+	g["accounted"] = 0.0
+	g["boosts"] = {}
 	g["base"] = 0.0
 	g["mul"] = 1.0
 	g["extra"] = 0.0
@@ -666,6 +870,10 @@ static func apply_move(g: Dictionary, k: int, x: int, y: int) -> bool:
 	g["event_fired"] = ""
 	g["all_clear"] = false
 	g["card_popups"] = []
+	g["fx_events"] = []
+	g["fx_claimed"] = {}
+	g["queue_depth"] = {}
+	g["cur_depth"] = 0
 
 	g["moves"] = int(g["moves"]) + 1
 	if int(g["mode"]) == 1 or int(g["mode"]) == 3:
@@ -697,6 +905,7 @@ static func apply_move(g: Dictionary, k: int, x: int, y: int) -> bool:
 			if int(a["s"]) < 0:
 				a["s"] = int(existing["s"])
 				a["other"]["s"] = -1
+			record_fx(g, {"kind": "fuse", "cell": idx, "c1": int(a["c"]), "c2": int(existing["c"]), "join_h": int(a["join_h"])})
 		b[idx] = a
 		g["base"] = float(g["base"]) + (5.0 if int(a.get("h", 0)) > 0 else 10.0)
 		if warp_pads.size() == 2:
@@ -705,14 +914,23 @@ static func apply_move(g: Dictionary, k: int, x: int, y: int) -> bool:
 				var partner := int(warp_pads[1 - wi])
 				if b[partner] != null:
 					b[partner]["c"] = int(a["c"])
+					record_fx(g, {"kind": "paint", "origin": idx, "cells": PackedInt32Array([partner]), "color": int(a["c"]), "warp": true})
 		for nb in geo.near[idx]:
 			if b[nb] != null and (int(b[nb]["c"]) == int(a["c"]) or int(b[nb].get("c2", -1)) == int(a["c"])):
 				g["base"] = float(g["base"]) + 5.0
 				g["matches"] = int(g["matches"]) + 1
 
+	if int(g.pure_joins) > 0:
+		boost(g,"Matching halves",pow(1.35,int(g.pure_joins)))
+	credit(g,"Triangle fusion",140.0*g.pure_joins + 95.0*g.dual_joins)
+	if int(g.pilot) == 3:
+		credit(g,"Omi",100.0*g.joins)
+	credit(g,"Matching neighbors",5.0*g.matches)
+	subtotal(g,"Placement")
 	g["ghost"] = false
 	if String(g["boss"]) == "Papier-Mâché Planet":
 		g["base"] = float(g["base"]) * (0.5 if p_arr.size() < 4 else 2.0)
+	subtotal(g,"Planet size adjustment")
 	CardEffects.emit(g, "place", e)
 
 	# Check completed rows & columns
@@ -740,6 +958,9 @@ static func apply_move(g: Dictionary, k: int, x: int, y: int) -> bool:
 		var multi_boost := 1.0 + 0.5 * float(full.size() - 1)
 		var combo_boost := 1.0 + 0.25 * float(int(g["combo"]) - 1)
 		var pilot_boost := 1.2 if (int(g["pilot"]) == 1 and full.size() >= 2) else 1.0
+		boost(g,"%d lines together" % full.size(),multi_boost)
+		boost(g,"Streak of %d" % int(g.combo),combo_boost)
+		boost(g,"Ezra",pilot_boost)
 		g["mul"] = float(g["mul"]) * multi_boost * combo_boost * pilot_boost
 		if String(g["boss"]) == "Papier-Mâché Planet" and full.size() >= 2:
 			g["boss_counter"] = "GRAVITY SLINGSHOT! +800"
@@ -751,11 +972,13 @@ static func apply_move(g: Dictionary, k: int, x: int, y: int) -> bool:
 		g["charge"] = mini(3, int(g["charge"]) + full.size())
 	else:
 		g["dry"] = int(g["dry"]) + 1
-		if not bool(g.get("shield", false)):
+		if not bool(g.get("shield_combo", false)) and not bool(g.get("shield", false)):
 			g["combo"] = 0
+		g["shield_combo"] = false
 		g["shield"] = false
 		CardEffects.emit(g, "miss", e)
 
+	subtotal(g,"Boss bonus")
 	if int(g.get("armed", 0)) > 0:
 		var armed_kind := int(g["armed"])
 		g["armed"] = 0
@@ -764,15 +987,20 @@ static func apply_move(g: Dictionary, k: int, x: int, y: int) -> bool:
 		var armed_s := 15 if armed_kind == 1 else (32 if armed_kind == 2 else armed_kind)
 		var origin := pos[0]
 		if b[origin] != null:
+			g["cur_depth"] = -1
 			trigger_special(g, origin, {"c": int(b[origin]["c"]), "s": armed_s})
+			g["cur_depth"] = 0
 
-	# Process blast queue (index-based loop so chain hits append safely)
+	# Process blast queue (index-based loop so chain hits append safely with causal depth!)
 	var qi := 0
 	var queue: Array = g["queue"]
 	var armor: Dictionary = g["armor"]
+	var q_depth: Dictionary = g["queue_depth"]
 	while qi < queue.size():
 		var idx := int(queue[qi])
 		qi += 1
+		var cur_d := int(q_depth.get(idx, 0))
+		g["cur_depth"] = cur_d
 		var a: Variant = b[idx]
 		if a == null:
 			continue
@@ -781,9 +1009,11 @@ static func apply_move(g: Dictionary, k: int, x: int, y: int) -> bool:
 			g["boss_counter"] = "METEOR DEFLECTED! +1,000"
 			g["base"] = float(g["base"]) + 1000.0
 			g["meteor_target"] = -1
+			record_fx(g, {"kind": "deflect", "cell": idx, "step": cur_d})
 		if armor.has(idx):
 			armor.erase(idx)
 			b[idx]["h"] = 1
+			record_fx(g, {"kind": "ice_crack", "cell": idx, "color": int(a["c"]), "step": cur_d})
 			g["frost_broken"] = int(g["frost_broken"]) + 1
 			if int(g["pilot"]) == 4:
 				g["base"] = float(g["base"]) + 150.0
@@ -795,38 +1025,87 @@ static func apply_move(g: Dictionary, k: int, x: int, y: int) -> bool:
 					armor.erase(fi)
 					if b[int(fi)] != null:
 						b[int(fi)]["h"] = 1
+						record_fx(g, {"kind": "ice_crack", "cell": int(fi), "color": int((b[int(fi)] as Dictionary).get("c", 0)), "step": cur_d})
 				g["boss_counter"] = "ICEBREAK! +750"
 				g["base"] = float(g["base"]) + 750.0
 			continue
 		if g["star_tiles"].has(idx):
+			boost(g,"Star tiles",1.5)
+			credit(g,"Star tiles",120)
 			g["star_hit"] = true
 			g["base"] = float(g["base"]) + 120.0
 			g["mul"] = float(g["mul"]) * 1.5
+			record_fx(g, {"kind": "sparkle", "cell": idx, "special": 2, "color": int(a["c"]), "boosted": true, "tag": "x1.5", "step": cur_d})
 		if g["conduit_tiles"].has(idx):
 			g["conduit_fired"] = true
 			g["bolt_cols"].append(geo.gx(idx))
-			hit(g, geo.lines[geo.size + geo.gx(idx)])
+			var c_col: PackedInt32Array = geo.lines[geo.size + geo.gx(idx)]
+			var cl_cd := claim_destroy_cells(g, c_col)
+			record_fx(g, {"kind": "lightning", "origin": idx, "col": geo.gx(idx), "cells": c_col, "colors": cl_cd["colors"], "specials": cl_cd["specials"], "step": cur_d + 1})
+			hit(g, c_col, cur_d + 1)
 		if g["vault_tiles"].has(idx):
 			g["vault_tiles"].erase(idx)
 			g["cash"] = int(g["cash"]) + 1
+			credit(g,"Vault",200)
 			g["vault_cracked"] = true
 			g["base"] = float(g["base"]) + 200.0
+			record_fx(g, {"kind": "sparkle", "cell": idx, "special": 5, "color": int(a["c"]), "boosted": true, "tag": "+1 CAP!", "step": cur_d})
+		var was_burning: bool = (g["cold"] as Dictionary).has(idx) or bool((a as Dictionary).get("burn", false))
 		b[idx] = null
 		g["gone"].append([idx, int(a["c"]), int(a["s"])])
 		g["total_blocks_cleared"] = int(g.get("total_blocks_cleared", 0)) + 1
 		if not g["line_cells"].has(idx):
-			g["base"] = float(g["base"]) + (40.0 if g["cold"].has(idx) else 20.0)
-		elif g["cold"].has(idx):
+			g["base"] = float(g["base"]) + (40.0 if was_burning else 20.0)
+		elif was_burning:
 			g["base"] = float(g["base"]) + 20.0
+		if was_burning:
+			record_fx(g, {"kind": "fire_clear", "cell": idx, "step": cur_d})
 		if int(a["s"]) >= 0:
 			trigger_special(g, idx, a)
 		if a.has("other") and int(a["other"]["s"]) >= 0:
 			trigger_special(g, idx, a["other"])
 
+	# Synchronize tile-bound Fire status ("burn") with exact 1-move gameplay bonus duration!
+	# 1. Extinguish any surviving block whose prior-move burn bonus has now expired (active layer emits smoke puff; inactive layers expire silently).
+	var cur_mv := int(g["moves"])
+	for bi in geo.active:
+		if b[bi] != null and bool((b[bi] as Dictionary).get("burn", false)):
+			if int((b[bi] as Dictionary).get("burn_move", -1)) < cur_mv:
+				(b[bi] as Dictionary).erase("burn")
+				(b[bi] as Dictionary).erase("burn_move")
+				record_fx(g, {"kind": "extinguish", "cell": bi, "step": 0})
+	if int(g.get("layers", 1)) > 1:
+		var cur_l := int(g.get("layer", 0))
+		var lbs: Array = g.get("layer_boards", [])
+		for li in range(lbs.size()):
+			if li == cur_l:
+				continue
+			var lb: Array = lbs[li]
+			for bi in geo.active:
+				if bi < lb.size() and lb[bi] != null and bool((lb[bi] as Dictionary).get("burn", false)):
+					if int((lb[bi] as Dictionary).get("burn_move", -1)) < cur_mv:
+						(lb[bi] as Dictionary).erase("burn")
+						(lb[bi] as Dictionary).erase("burn_move")
+	# 2. Ignite surviving blocks in this move's Fire 3x3 ring (lives ON the block dict so it moves with Rotate/Gravity/Layers!).
+	for fk in g["cold"].keys():
+		var fi := int(fk)
+		if fi >= 0 and fi < b.size() and b[fi] != null:
+			(b[fi] as Dictionary)["burn"] = true
+			(b[fi] as Dictionary)["burn_move"] = cur_mv
+
+	if int(g.pilot) == 4:
+		credit(g,"Opi",150.0*g.frost_broken)
+	if g.deflected:
+		credit(g,"Meteor deflected",1000)
+	if String(g.boss) == "Fridge-Box Monster" and int(g.frost_broken)>=2:
+		credit(g,"Icebreak",750)
+	subtotal(g,"Blast & ice blocks")
 	if not g["gone"].is_empty() and occupied(g).is_empty():
+		credit(g,"Empty board",1500)
 		g["all_clear"] = true
 		g["base"] = float(g["base"]) + 1500.0
 	if int(g["hits"]) > 1:
+		boost(g,"%d specials" % int(g.hits),1.0 + 0.15 * float(int(g.hits)-1))
 		g["mul"] = float(g["mul"]) * (1.0 + 0.15 * float(int(g["hits"]) - 1))
 		if String(g["boss"]) == "Torn-Paper Hole":
 			g["boss_counter"] = "HAWKING BURST! +900"
@@ -846,7 +1125,9 @@ static func apply_move(g: Dictionary, k: int, x: int, y: int) -> bool:
 			if mt < 0 or b[mt] != null:
 				mt = CardCatalog.pick_int(g, geo.active)
 			if mt >= 0 and b[mt] == null:
-				b[mt] = make_tile(g, CardCatalog.rnd(g, CardCatalog.NUM_GEMS))
+				var mc := CardCatalog.rnd(g, CardCatalog.NUM_GEMS)
+				b[mt] = make_tile(g, mc)
+				record_fx(g, {"kind": "meteor_drop", "cell": mt, "color": mc})
 			pick_meteor_target(g)
 		deal(g)
 
@@ -865,6 +1146,7 @@ static func apply_move(g: Dictionary, k: int, x: int, y: int) -> bool:
 	var pts := maxi(1, int(round(float(g["base"]) * (float(g["mul"]) + float(g["extra"]))))) * scale_v
 	g["points"] = pts
 	g["score"] = int(g["score"]) + pts
+	receipt(g)
 	if pts > int(g["best_move"]):
 		g["best_move"] = pts
 	g["last_move"] = float(g["elapsed"])
@@ -909,12 +1191,16 @@ static func _trigger_board_event(g: Dictionary, geo: BoardGeo, ev: String) -> vo
 				rows.append(row)
 		if not rows.is_empty():
 			var row: PackedInt32Array = CardCatalog.pick(g, rows)
+			var mlist: Array = []
 			for k in range(row.size() - 2, -1, -1):
 				var a := row[k]
 				var bn := row[k + 1]
 				if b[a] != null and not armor.has(a) and b[bn] == null:
+					mlist.append([a, bn, int((b[a] as Dictionary).get("c", 0))])
 					b[bn] = b[a]
 					b[a] = null
+			if not mlist.is_empty():
+				record_fx(g, {"kind": "slide", "style": "wind", "moves": mlist})
 			g["event_fired"] = "SOLAR WIND SHIFT!"
 	elif ev == "Crystal Bloom":
 		var open_cells: Array = []
@@ -930,6 +1216,7 @@ static func _trigger_board_event(g: Dictionary, geo: BoardGeo, ev: String) -> vo
 			g["event_fired"] = "CRYSTAL BLOOM!"
 	elif ev == "Gravity Pull":
 		var moved := 0
+		var mlist: Array = []
 		for y0 in range(geo.size - 2, -1, -1):
 			for x0 in range(geo.size):
 				if moved >= 5:
@@ -937,10 +1224,12 @@ static func _trigger_board_event(g: Dictionary, geo: BoardGeo, ev: String) -> vo
 				var a := y0 * geo.size + x0
 				var bn := (y0 + 1) * geo.size + x0
 				if geo.mask[a] == 1 and geo.mask[bn] == 1 and b[a] != null and not armor.has(a) and b[bn] == null:
+					mlist.append([a, bn, int((b[a] as Dictionary).get("c", 0))])
 					b[bn] = b[a]
 					b[a] = null
 					moved += 1
 		if moved > 0:
+			record_fx(g, {"kind": "slide", "style": "gravity", "moves": mlist})
 			g["event_fired"] = "GRAVITY PULL!"
 
 static func use_wild_spark(g: Dictionary) -> int:
@@ -956,6 +1245,7 @@ static func use_wild_spark(g: Dictionary) -> int:
 		return 0
 	var count := maxi(1, int(ceil(float(plain.size()) * 0.20)))
 	var changed := 0
+	var sparked: Array[int] = []
 	for _k in range(count):
 		if plain.is_empty():
 			break
@@ -963,8 +1253,10 @@ static func use_wild_spark(g: Dictionary) -> int:
 		var idx := plain[pick_i]
 		plain.remove_at(pick_i)
 		b[idx]["s"] = CardCatalog.rnd(g, CardCatalog.SPECIAL_NAMES.size())
+		sparked.append(idx)
 		changed += 1
 	g["wild_sparks"] = int(g["wild_sparks"]) - 1
+	g["fx_events"] = [{"kind": "wild_spark", "cells": PackedInt32Array(sparked)}]
 	sync_active_layer(g)
 	return changed
 

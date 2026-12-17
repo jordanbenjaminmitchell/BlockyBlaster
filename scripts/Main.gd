@@ -20,6 +20,7 @@ var audio: CraftAudio = null
 var diorama3d: Diorama3D = null
 var pilot_stage: PilotStage = null
 var board_overlay: Control = null
+var block_fx: BlockEffects = BlockEffects.new()
 var pending_legendary_celebration: bool = false
 var anim_time: float = 0.0
 var idle_time: float = 0.0
@@ -32,6 +33,8 @@ var pilot_quip_timer: float = 0.0
 var pilot_react_timer: float = 0.0
 var snap_anim_timer: float = 0.0
 var snap_cells: Array = []
+var score_index := -1
+var score_page := 0
 var popup_timer: float = 0.0
 var active_popups: Array = []
 var clear_bursts: Array = [] # [{pos, vel, col, life, max_life, size}]
@@ -68,6 +71,7 @@ var tray_rects: Array[Rect2] = []
 
 # Drag-and-drop state
 var dragging_slot: int = -1
+var touch_drag := false
 var drag_pos: Vector2 = Vector2.ZERO
 var drag_start_pos: Vector2 = Vector2.ZERO
 var drag_moved: bool = false
@@ -174,6 +178,12 @@ func _process(delta: float) -> void:
 			sticky_tooltip.clear()
 		needs_redraw = true
 
+	# Update dynamic per-block visual effects (rockets, UFO beams, shattering wood chunks, flames, ice shards, shake!)
+	if block_fx != null and not g.is_empty():
+		block_fx.update(delta, g)
+		if block_fx.is_active() or view == "play":
+			needs_redraw = true
+
 	# Update paper-star clear celebration bursts
 	if not clear_bursts.is_empty():
 		var alive: Array = []
@@ -195,7 +205,7 @@ func _process(delta: float) -> void:
 				hover_tooltip = tip
 				needs_redraw = true
 
-	if view == "play" and not g.is_empty() and not sticker_drawer_open and inspected_card_id < 0:
+	if view == "play" and not g.is_empty() and not sticker_drawer_open and inspected_card_id < 0 and score_index < 0:
 		idle_time += delta
 		if idle_time > 10.0 and idle_time - delta <= 10.0:
 			needs_redraw = true
@@ -217,6 +227,15 @@ func _process(delta: float) -> void:
 		queue_redraw()
 		if board_overlay != null:
 			board_overlay.queue_redraw()
+
+func _flush_block_fx(geo: BoardGeo) -> void:
+	if block_fx == null or g.is_empty():
+		return
+	var using_3d := diorama3d != null and diorama3d.visible
+	var cell_fn := func(gx: int, gy: int) -> Rect2:
+		return diorama3d.project_top_rect(gx, gy, geo.size) if using_3d else Rect2(board_origin + Vector2(float(gx) * board_cell, float(gy) * board_cell), Vector2(board_cell, board_cell))
+	var red_mot := bool(save_data.get("settings", {}).get("reduced_motion", false))
+	block_fx.consume_engine_events(g, geo, cell_fn, red_mot)
 
 func _spawn_clear_bursts(cells: Array) -> void:
 	if bool(save_data.get("settings", {}).get("reduced_motion", false)):
@@ -252,14 +271,24 @@ func _normalize_loaded_game_dicts() -> void:
 	if not g.is_empty():
 		g["armor"] = _normalize_int_keys(g.get("armor", {}))
 		g["card_hits"] = _normalize_int_keys(g.get("card_hits", {}))
+		for arr_k in ["options", "star_tiles", "conduit_tiles", "vault_tiles", "warp_pads", "next", "build"]:
+			if g.has(arr_k) and typeof(g[arr_k]) == TYPE_ARRAY:
+				var ints: Array = []
+				for v in (g[arr_k] as Array):
+					ints.append(int(v))
+				g[arr_k] = ints
 		var la: Array = g.get("layer_armors", [])
 		for li in range(la.size()):
 			la[li] = _normalize_int_keys(la[li])
 		if not la.is_empty():
-			var cur_l := clampi(int(g.get("layer", 0)), 0, la.size() - 1)
 			GameEngine.sync_active_layer(g)
 	if not run.is_empty():
 		run["card_totals"] = _normalize_int_keys(run.get("card_totals", {}))
+		if run.has("build") and typeof(run["build"]) == TYPE_ARRAY:
+			var r_ints: Array = []
+			for v in (run["build"] as Array):
+				r_ints.append(int(v))
+			run["build"] = r_ints
 
 func _load_save() -> void:
 	if not FileAccess.file_exists(SAVE_PATH):
@@ -316,6 +345,8 @@ func resume_saved_run() -> bool:
 	run = (save_data["active_run"] as Dictionary).duplicate(true)
 	g = (save_data["active_g"] as Dictionary).duplicate(true)
 	_normalize_loaded_game_dicts()
+	if block_fx != null:
+		block_fx.clear_all()
 	chosen_mode = int(run.get("mode", 0))
 	view = str(save_data.get("active_view", "play"))
 	if view not in ["reward", "fail"]:
@@ -385,6 +416,7 @@ func _discover_card(cid: int) -> void:
 		save_data["found"] = found
 
 func _start_stage() -> void:
+	score_index = -1
 	var res := StageGen.create_stage(run)
 	g = res["start"]
 	run["risk_frost"] = 0
@@ -400,6 +432,8 @@ func _start_stage() -> void:
 	sticky_tooltip.clear()
 	sticky_tooltip_timer = 0.0
 	idle_time = 0.0
+	if block_fx != null:
+		block_fx.clear_all()
 	_write_save()
 	_mark_dirty()
 	if audio != null:
@@ -436,11 +470,10 @@ func max_stages_for_mode(mode: int) -> int:
 
 func _check_stage_end() -> void:
 	var score := int(g["score"])
-	var target := int(g["target"])
 	var mode := int(run["mode"])
 	var max_lvl := max_stages_for_mode(mode)
 
-	if score >= target:
+	if StageGen.won(g):
 		run["total"] = int(run["total"]) + score
 		run["cash"] = int(g["cash"])
 		run["best_combo"] = maxi(int(run.get("best_combo", 0)), int(g.get("best_combo", 0)))
@@ -658,6 +691,13 @@ func _inspect_board_tooltip(pos: Vector2) -> Dictionary:
 					"desc": "Wrapped in fridge-box ice! Clear a line through it once to crack the ice, and again to clear it.",
 					"sticker_id": 7
 				}
+			if bool(tile.get("burn", false)):
+				return {
+					"anchor": anchor,
+					"title": "Burning Block",
+					"desc": "Caught on fire! Clear this block on this move for +20 bonus points before the flames go out.",
+					"sticker_id": 8
+				}
 			if c2 >= 0 and c2 != int(tile["c"]):
 				return {
 					"anchor": anchor,
@@ -728,7 +768,16 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.canceled:
+				dragging_slot = -1
+				hover_valid = false
+				hover_clear_cells.clear()
+				if pilot_stage != null:
+					pilot_stage.on_event("piece_released")
+				_mark_dirty()
+				return
 			if mb.pressed:
+				touch_drag = mb.device == InputEvent.DEVICE_ID_EMULATION or OS.has_feature("mobile")
 				_on_pointer_down(mb.position)
 			else:
 				_on_pointer_up(mb.position)
@@ -742,7 +791,7 @@ func _gui_input(event: InputEvent) -> void:
 				sticky_tooltip = tip
 				sticky_tooltip_timer = 3.0
 				_mark_dirty()
-		elif view == "play" and not sticker_drawer_open and inspected_card_id < 0:
+		elif view == "play" and not sticker_drawer_open and inspected_card_id < 0 and score_index < 0:
 			var tip := _lookup_tooltip_at(mp)
 			if tip.get("title", "") != hover_tooltip.get("title", "") or (not tip.is_empty() and (tip["anchor"] as Vector2).distance_to(hover_tooltip.get("anchor", Vector2.ZERO)) > 16.0):
 				hover_tooltip = tip
@@ -759,7 +808,7 @@ func _on_pointer_down(pos: Vector2) -> void:
 			_run_action(String(oh["action"]), oh.get("arg", null))
 			return
 
-	if view in ["pause", "fail"]:
+	if score_index >= 0 or view in ["pause", "fail"]:
 		return
 	if inspected_card_id >= 0:
 		inspected_card_id = -1
@@ -783,7 +832,12 @@ func _on_pointer_down(pos: Vector2) -> void:
 				sticky_tooltip.clear()
 				sticky_tooltip_timer = 0.0
 				hover_tooltip.clear()
-				_update_hover(pos)
+				hover_valid = false
+				hover_clear_cells.clear()
+				hint_cells.clear()
+				hint_slot = -1
+				if block_fx != null and block_fx.is_active():
+					block_fx.accelerate_pending(3.0, 0.20)
 				if audio != null:
 					audio.play_pickup()
 				if pilot_stage != null:
@@ -815,11 +869,13 @@ func _on_pointer_move(pos: Vector2) -> void:
 	drag_pos = pos
 	# Forgiving 18px tap-vs-drag threshold for kids' thumbs!
 	if pos.distance_to(drag_start_pos) > 18.0:
+		if not drag_moved and block_fx != null and block_fx.is_active():
+			block_fx.accelerate_pending(4.5, 0.14)
 		drag_moved = true
 		hover_tooltip.clear()
 	_update_hover(pos)
 	if pilot_stage != null:
-		pilot_stage.on_event("piece_drag", {"pos": pos - Vector2(0, board_cell * 2.05)})
+		pilot_stage.on_event("piece_drag", {"pos": _drag_center(pos, g["tray"][dragging_slot])})
 	_mark_dirty()
 
 func _on_pointer_up(pos: Vector2) -> void:
@@ -828,6 +884,12 @@ func _on_pointer_up(pos: Vector2) -> void:
 		dragging_slot = -1
 		return
 	var k := dragging_slot
+	var release_center := _drag_center(pos, g["tray"][k])
+	# Ignore lift-off jitter. A fast release can arrive without a final motion event.
+	if pos.distance_to(drag_start_pos) > 18.0:
+		drag_moved = true
+	if drag_moved and (not hover_valid or pos.distance_to(drag_pos) > 0.48 * board_cell):
+		_update_hover(pos)
 	var was_long_hold := drag_hold_time >= 0.42 and not drag_moved
 	dragging_slot = -1
 	drag_hold_time = 0.0
@@ -867,6 +929,8 @@ func _on_pointer_up(pos: Vector2) -> void:
 					break
 		var ok := GameEngine.apply_move(g, k, hover_grid.x, hover_grid.y)
 		if ok:
+			if block_fx != null:
+				block_fx.finish_before_next_move()
 			if armed_before == 1:
 				notify("BOOM! Cardboard Rocket blasted the row!")
 				if audio != null:
@@ -885,6 +949,7 @@ func _on_pointer_up(pos: Vector2) -> void:
 			var combo_n := int(g.get("combo", 0))
 			var tally_d: Dictionary = g.get("tally", {})
 			var specials_fired := not tally_d.is_empty()
+			_flush_block_fx(geo)
 			if multi_n > 0:
 				_spawn_clear_bursts(prev_clear_cells if not prev_clear_cells.is_empty() else snap_cells)
 			active_popups = (g.get("card_popups", []) as Array).duplicate()
@@ -935,7 +1000,7 @@ func _on_pointer_up(pos: Vector2) -> void:
 				_write_save()
 	else:
 		# Invalid placement onto board -> brief confused expression + invalid SFX!
-		var dropped_on_board := board_rect.has_point(pos - Vector2(0, board_cell * 2.05))
+		var dropped_on_board := board_rect.has_point(release_center)
 		if dropped_on_board and audio != null:
 			audio.play_invalid()
 		if pilot_stage != null:
@@ -947,7 +1012,67 @@ func _on_pointer_up(pos: Vector2) -> void:
 	hover_clear_cells.clear()
 	_mark_dirty()
 
+# Keep the bottom edge above a fingertip, even for a tall shape.
+# A hardware mouse points directly at the center.
+func _drag_center(pos: Vector2, piece: Array) -> Vector2:
+	if not touch_drag:
+		return pos
+	return pos - Vector2(0, 0.5 * Pieces.piece_height(piece) * board_cell + 40.0)
+
+func _draw_landing(ci: Control, geo: BoardGeo, using_3d: bool) -> void:
+	var p: Array = g["tray"][dragging_slot]
+	var center := _drag_center(drag_pos, p)
+	var span := Vector2(Pieces.piece_width(p), Pieces.piece_height(p)) * board_cell
+	var free_origin := center - span * 0.5
+	var near := board_inner_rect.intersects(Rect2(free_origin, span))
+	var ink := Color("#102236")
+	if near:
+		ci.draw_rect(board_inner_rect, Color(0.03, 0.07, 0.12, 0.17))
+		for index in hover_clear_cells:
+			var x := geo.gx(index)
+			var y := geo.gy(index)
+			var r := diorama3d.project_floor_rect(x, y, geo.size) if using_3d else Rect2(board_origin + Vector2(x,y)*board_cell, Vector2.ONE*board_cell)
+			ci.draw_rect(r.grow(-1.5), Color("#ffdb58"), false, 2.5)
+	for a in p:
+		var offset := Vector2i(int(a.x), int(a.y))
+		var cell := hover_grid + offset
+		var r := Rect2(free_origin + Vector2(offset)*board_cell, Vector2.ONE*board_cell)
+		if near:
+			r = diorama3d.project_floor_rect(cell.x, cell.y, geo.size) if using_3d else Rect2(board_origin + Vector2(cell)*board_cell, Vector2.ONE*board_cell)
+		var half := int(a.get("h", 0))
+		var blocked := near and not hover_valid and not GameEngine.is_valid(g, [a], hover_grid.x, hover_grid.y)
+		var rim := Color("#88ffda") if hover_valid else Color("#ff7762")
+		if not near:
+			rim = Color.WHITE
+		var box := r.grow(-1.6)
+		var pts := CraftDraw._triangle_pts(box, half) if half != 0 else PackedVector2Array([box.position, Vector2(box.end.x,box.position.y), box.end, Vector2(box.position.x,box.end.y)])
+		var col: Color = CraftTextures.WOOD_BASE[posmod(int(a.c),4)]
+		ci.draw_colored_polygon(pts, Color(col, 0.94 if hover_valid or not near else 0.42))
+		pts.append(pts[0])
+		ci.draw_polyline(pts, ink, 4.5, true)
+		ci.draw_polyline(pts, rim, 2.4, true)
+		var at := r.get_center() if half == 0 else (pts[0]+pts[1]+pts[2])/3.0
+		var sp := int(a.get("s",-1))
+		if blocked:
+			for sign_y in [-1.0,1.0]:
+				var d := Vector2(1,sign_y) * board_cell * (0.20 if half == 0 else 0.11)
+				ci.draw_line(at-d,at+d,ink,5,true)
+				ci.draw_line(at-d,at+d,Color.WHITE,2.6,true)
+		elif sp >= 0:
+			CraftStickers.draw_special_sticker(ci,at,board_cell*(0.32 if half==0 else 0.19),sp,0,1)
+		elif hover_valid:
+			var s := board_cell * (0.17 if half==0 else 0.10)
+			var tick := PackedVector2Array([at+Vector2(-s,0),at+Vector2(-0.25*s,0.68*s),at+Vector2(s,-0.7*s)])
+			ci.draw_polyline(tick,ink,4,true)
+			ci.draw_polyline(tick,Color.WHITE,2,true)
+	if near and dragging_slot < tray_rects.size():
+		var tray_center := tray_rects[dragging_slot].get_center()
+		var label := "Release" if hover_valid else "No fit"
+		var w := CraftFonts.button.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x
+		ci.draw_string(CraftFonts.button,tray_center+Vector2(-w*0.5,5),label,HORIZONTAL_ALIGNMENT_LEFT,-1,16,ink)
+
 func _update_hover(pos: Vector2) -> void:
+	var hover_valid_before := hover_valid
 	hover_valid = false
 	hover_clear_cells.clear()
 	if dragging_slot < 0 or g.is_empty():
@@ -956,7 +1081,7 @@ func _update_hover(pos: Vector2) -> void:
 	if p == null:
 		return
 	var geo := BoardGeo.get_board(int(g["board"]))
-	var lifted := pos - Vector2(0, board_cell * 2.05)
+	var lifted := _drag_center(pos, p)
 	var pw := Pieces.piece_width(p)
 	var ph := Pieces.piece_height(p)
 
@@ -969,6 +1094,10 @@ func _update_hover(pos: Vector2) -> void:
 
 	var fx := gf.x - float(pw) * 0.5
 	var fy := gf.y - float(ph) * 0.5
+	# Hold a valid cell through small movements around a boundary.
+	if hover_valid_before and absf(fx-hover_grid.x) <= 0.59 and absf(fy-hover_grid.y) <= 0.59 and GameEngine.is_valid(g,p,hover_grid.x,hover_grid.y):
+		fx = hover_grid.x
+		fy = hover_grid.y
 	var gx := int(round(fx))
 	var gy := int(round(fy))
 
@@ -976,7 +1105,7 @@ func _update_hover(pos: Vector2) -> void:
 		hover_grid = Vector2i(gx, gy)
 		hover_valid = true
 	else:
-		# Kid-friendly magnetic snap: check immediate neighbors within 0.52 cells if almost lined up!
+		# Kid-friendly magnetic snap: check immediate neighbors within 0.72 cells if almost lined up!
 		var best_d := 0.72
 		var best_g := Vector2i(-1, -1)
 		for dy in [-1, 0, 1]:
@@ -1023,6 +1152,18 @@ func _run_action(act: String, arg: Variant) -> void:
 	if audio != null and bool(save_data.get("settings", {}).get("sfx", true)):
 		audio.play_tap()
 	match act:
+		"score_history":
+			score_index = _history().size()-1
+			score_page = 0
+			hover_tooltip.clear()
+			sticky_tooltip.clear()
+		"score_turn":
+			score_index = int(arg)
+			score_page = 0
+		"score_page":
+			score_page = int(arg)
+		"score_close":
+			score_index = -1
 		"pick_mode":
 			chosen_mode = int(arg)
 			view = "pilot"
@@ -1163,9 +1304,14 @@ func _run_action(act: String, arg: Variant) -> void:
 		"play_again":
 			start_run(int(run.get("mode", chosen_mode)), int(run.get("pilot", 0)))
 		"switch_layer":
-			GameEngine.switch_layer(g, int(arg))
+			if GameEngine.switch_layer(g, int(arg)):
+				if block_fx != null:
+					block_fx.clear_transient()
 		"manip":
 			if GameEngine.apply_board_manip(g):
+				if block_fx != null:
+					block_fx.finish_before_next_move()
+				_flush_block_fx(BoardGeo.get_board(int(g["board"])))
 				if audio != null:
 					audio.play_special_magic()
 				_check_stage_end()
@@ -1209,6 +1355,9 @@ func _run_action(act: String, arg: Variant) -> void:
 		"wild_spark":
 			var n := GameEngine.use_wild_spark(g)
 			if n > 0:
+				if block_fx != null:
+					block_fx.finish_before_next_move()
+				_flush_block_fx(BoardGeo.get_board(int(g["board"])))
 				notify("Wild Spark turned %d blocks special!" % n)
 				if audio != null:
 					audio.play_special_magic()
@@ -1234,6 +1383,8 @@ func _run_action(act: String, arg: Variant) -> void:
 				var lf: Variant = GameEngine.has_any_layer_fit(g)
 				if lf != null:
 					GameEngine.switch_layer(g, int(lf["layer"]))
+					if block_fx != null:
+						block_fx.clear_transient()
 					notify("Try Layer %d!" % (int(lf["layer"]) + 1))
 	if view == "play" and act in ["switch_layer", "manip", "fresh", "arm_rocket", "arm_ufo", "wild_spark", "mirror_tray", "hint"]:
 		_write_save()
@@ -1246,6 +1397,7 @@ func _notification(what: int) -> void:
 		hover_clear_cells.clear()
 		if pilot_stage != null:
 			pilot_stage.set_dragging(false)
+		score_index = -1
 		_run_action("pause", null)
 
 # === RENDERING ===
@@ -1335,8 +1487,11 @@ func _draw_home(vp: Vector2) -> void:
 	CraftDraw.draw_cardboard_panel(self, dv, 6.0)
 	CraftDraw.draw_paperclip(self, Vector2(dv.position.x + 18.0, dv.position.y - 4.0), false, -0.06, 34.0)
 	var sb_txt := "Sticker Book (%d/%d)" % [(save_data.get("found", []) as Array).size(), _book_ids().size()]
-	var sb_w := CraftFonts.button.get_string_size(sb_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-	draw_string(CraftFonts.button, Vector2(dv.position.x + (dw - sb_w) * 0.5 + 4.0, dv.position.y + 32.0), sb_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, CraftDraw.COL_INK)
+	var sb_fs := 20
+	while sb_fs > 14 and CraftFonts.craft_brush.get_string_size(sb_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sb_fs).x > dw - 24.0:
+		sb_fs -= 1
+	var sb_w := CraftFonts.craft_brush.get_string_size(sb_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sb_fs).x
+	CraftDraw.draw_marker_ink(self, CraftFonts.craft_brush, Vector2(dv.position.x + (dw - sb_w) * 0.5 + 4.0, dv.position.y + 33.0), sb_txt, sb_fs, false, 1.0)
 	_add_hit(dv, "vault")
 
 	var db := Rect2(bx + dw + 12.0, dock_y, dw, 54.0)
@@ -1347,8 +1502,11 @@ func _draw_home(vp: Vector2) -> void:
 	for bv in bests:
 		best_all = maxi(best_all, int(bv))
 	var bt_txt := "Best Score: %s" % _fmt_num(best_all)
-	var bt_w := CraftFonts.button.get_string_size(bt_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-	draw_string(CraftFonts.button, Vector2(db.position.x + (dw - bt_w) * 0.5 - 4.0, db.position.y + 32.0), bt_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, CraftDraw.COL_INK)
+	var bt_fs := 20
+	while bt_fs > 14 and CraftFonts.craft_brush.get_string_size(bt_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, bt_fs).x > dw - 24.0:
+		bt_fs -= 1
+	var bt_w := CraftFonts.craft_brush.get_string_size(bt_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, bt_fs).x
+	CraftDraw.draw_marker_ink(self, CraftFonts.craft_brush, Vector2(db.position.x + (dw - bt_w) * 0.5 - 4.0, db.position.y + 33.0), bt_txt, bt_fs, false, 1.0)
 
 	if CraftTextures.art_pilots.size() >= 2:
 		var foot_y := minf(vp.y - 108.0, dock_y + 72.0)
@@ -1451,7 +1609,11 @@ func _draw_gameplay(vp: Vector2) -> void:
 	var logo_w := minf(212.0, vp.x * 0.40)
 	var logo_h := logo_w * 0.458
 	var logo_r := Rect2((vp.x - logo_w) * 0.5, safe_top + 66.0, logo_w, logo_h)
-	CraftDraw.draw_logo_craft(self, logo_r)
+	if _history().is_empty():
+		CraftDraw.draw_logo_craft(self, logo_r)
+	else:
+		var move_w := minf(310.0,vp.x-154)
+		_draw_last_move(Rect2((vp.x-move_w)*0.5,safe_top+57,move_w,80))
 
 	if mode == 2:
 		var kc := Vector2(44.0, safe_top + 44.0)
@@ -1485,12 +1647,21 @@ func _draw_gameplay(vp: Vector2) -> void:
 	var hud_x := pod_l.end.x + 14.0
 	var hud_w := maxf(220.0, vp.x - hud_x - 20.0)
 	var prog := clampf(float(int(g["score"])) / maxf(1.0, float(int(g["target"]))), 0.0, 1.0)
+	var need_lines := maxi(0,int(g.get("line_goal",0))-int(g.lines))
 	var score_r := Rect2(hud_x, podium_y - 110.0, hud_w, 42.0)
 	var score_txt := "SCORE: %s" % _fmt_num(int(g["score"]))
 	CraftDraw.draw_torn_kraft_strip(self, score_r, true, score_txt, 21, true, true, prog)
-	_add_tooltip_zone(score_r, "Board Goal: %s" % _fmt_num(int(g["target"])), "Reach %s points on this board to clear Level %d and pick a new Boost Sticker!" % [_fmt_num(int(g["target"])), int(g["level"])], 2)
+	_add_tooltip_zone(score_r, "Board Goal: %s" % _fmt_num(int(g["target"])), "Earn %s points and fill the line goal on Level %d. Each row or column counts." % [_fmt_num(int(g["target"])), int(g["level"])], 2)
 
-	var tgt_txt := "Goal: %s" % _fmt_num(int(g["target"]))
+	if not _history().is_empty():
+		_add_hit(score_r,"score_history")
+	var tgt_txt := "Goal %s" % _fmt_num(int(g["target"]))
+	if int(g.get("line_goal",0)) > 0:
+		tgt_txt += "    •    Lines %d/%d" % [int(g.lines),int(g.line_goal)]
+	if prog >= 1 and need_lines > 0:
+		tgt_txt = "Points done! Clear %d more line%s" % [need_lines,"" if need_lines==1 else "s"]
+	elif need_lines == 0:
+		tgt_txt = "Goal %s   •   %s to go" % [_fmt_num(int(g.target)),_fmt_num(maxi(0,int(g.target)-int(g.score)))]
 	var tw_tgt := CraftFonts.hand.get_string_size(tgt_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	var tgt_x := score_r.position.x + (hud_w - tw_tgt) * 0.5
 	var tgt_y := score_r.end.y + 14.0
@@ -1551,7 +1722,8 @@ func _draw_gameplay(vp: Vector2) -> void:
 	tray_y_pos = vp.y * 0.778
 	var avail_h := tray_y_pos - top_board_y - 24.0
 	var board_px := minf(vp.x - 36.0, minf(478.0, maxf(300.0, avail_h)))
-	board_rect = Rect2((vp.x - board_px) * 0.5, top_board_y, board_px, board_px)
+	var shake_off := block_fx.get_shake_offset(anim_time) if block_fx != null else Vector2.ZERO
+	board_rect = Rect2((vp.x - board_px) * 0.5 + shake_off.x, top_board_y + shake_off.y, board_px, board_px)
 	var pad := board_px * 0.106
 	board_inner_rect = Rect2(board_rect.position + Vector2(pad, pad), Vector2(board_px - pad * 2.0, board_px - pad * 2.0))
 	board_cell = board_inner_rect.size.x / float(geo.size)
@@ -1560,13 +1732,13 @@ func _draw_gameplay(vp: Vector2) -> void:
 	CraftDraw.draw_board_box_tray(self, board_rect)
 
 	if diorama3d != null and diorama3d.visible:
-		var h_piece: Variant = g["tray"][dragging_slot] if (dragging_slot >= 0 and dragging_slot < g["tray"].size()) else null
-		diorama3d.sync_board(g, board_inner_rect, h_piece, hover_grid, hover_valid, snap_anim_timer, snap_cells)
+		var pop_d := block_fx.pop_cells if block_fx != null else {}
+		diorama3d.sync_board(g, board_inner_rect, null, hover_grid, false, snap_anim_timer, snap_cells, anim_time, pop_d)
 
 	var fb_y := board_rect.end.y + 19.0
 	var combo_v := int(g.get("combo", 0))
 	if combo_v >= 1:
-		draw_string(CraftFonts.heading, Vector2(board_rect.position.x + 8.0, fb_y), "COMBO x%d!" % combo_v, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#f2d558"))
+		draw_string(CraftFonts.heading, Vector2(board_rect.position.x + 8.0, fb_y), "Combo %d" % combo_v, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#f2d558"))
 	if popup_timer > 0.0 and not active_popups.is_empty():
 		var pop: Dictionary = active_popups[0]
 		var p_txt := "%s %s" % [String(pop["name"]), String(pop["label"])]
@@ -1588,7 +1760,7 @@ func _draw_gameplay(vp: Vector2) -> void:
 		if hint_slot == k:
 			var pulse := 0.55 + 0.45 * sin(anim_time * 5.5)
 			draw_rect(cr.grow(2.5), Color(0.95, 0.84, 0.34, pulse), false, 3.0)
-		if k < tray.size() and tray[k] != null and dragging_slot != k:
+		if k < tray.size() and tray[k] != null and (dragging_slot != k or not drag_moved):
 			var p: Array = tray[k]
 			var pw := Pieces.piece_width(p)
 			var ph := Pieces.piece_height(p)
@@ -1783,6 +1955,14 @@ func _draw_board_overlay() -> void:
 			if gx == ufo_preview_col:
 				ci.draw_rect(fr, Color(0.42, 0.74, 0.96, 0.28), true)
 
+		# 1b. Persistent tactical floor markers (Warp Pads, Spark Conduit icon, Paper-Ball crosshair!)
+		var floor_rect_fn := func(gx: int, gy: int) -> Rect2:
+			return diorama3d.project_floor_rect(gx, gy, geo.size) if using_3d else Rect2(board_origin + Vector2(float(gx) * board_cell, float(gy) * board_cell), Vector2(board_cell, board_cell))
+		var top_rect_fn := func(gx: int, gy: int) -> Rect2:
+			return diorama3d.project_top_rect(gx, gy, geo.size) if using_3d else Rect2(board_origin + Vector2(float(gx) * board_cell, float(gy) * board_cell), Vector2(board_cell, board_cell))
+		if block_fx != null:
+			block_fx.draw_floor_markers(ci, g, geo, floor_rect_fn, anim_time)
+
 		# 2. Placed blocks (2.5D headless fallback) + Die-Cut Stickers projected onto exact 3D cube tops!
 		for gy in range(geo.size):
 			for gx in range(geo.size):
@@ -1821,54 +2001,25 @@ func _draw_board_overlay() -> void:
 					elif hm == 0 and mood != "none":
 						CraftDraw._draw_living_face(ci, top_c, top_r.size.x, mood, 1.0)
 
-				if armor.has(i):
-					var ar_r := diorama3d.project_top_rect(gx, gy, geo.size).grow(-1.5) if using_3d else cr.grow(-2.0)
-					ci.draw_rect(ar_r, Color(0.75, 0.92, 1.0, 0.36), true)
-					ci.draw_rect(ar_r, Color(0.92, 0.98, 1.0, 0.88), false, 2.0)
+		# 3. Persistent per-block physical states (3D-aligned ice frost & icicles, live flames, lightning sparks, bomb fuse, black hole, lunar shadow!)
+		if block_fx != null:
+			var red_mot := bool(save_data.get("settings", {}).get("reduced_motion", false))
+			block_fx.draw_block_states(ci, g, geo, top_rect_fn, anim_time, red_mot)
 
-		# 3. 2D hover ghost (headless fallback only; 3D renders its own translucent wooden ghost)
-		if not using_3d and dragging_slot >= 0 and hover_valid:
-			var p: Array = g["tray"][dragging_slot]
-			for a in p:
-				var hr := Rect2(board_origin + Vector2(float(hover_grid.x + int(a["x"])) * board_cell, float(hover_grid.y + int(a["y"])) * board_cell), Vector2(board_cell, board_cell))
-				CraftDraw.draw_wood_cube(ci, hr, int(a["c"]), int(a.get("h", 0)), int(a.get("s", -1)), "none", 3, -1, 0.50, false)
+		# 4. Active dynamic per-block action VFX (flying Rockets, UFO tractor beams, breaking wood chunks, ice shards, lasers, vortices, stamps!)
+		if block_fx != null:
+			block_fx.draw_active_effects(ci, anim_time)
 
-		# 4. Juicy craft paper-star clear celebration bursts!
 		for pt in clear_bursts:
 			var t_a := clampf(float(pt["life"]) / maxf(0.01, float(pt["max_life"])), 0.0, 1.0)
 			var c_pt := Color(pt["col"] as Color, t_a)
 			ci.draw_circle(pt["pos"] as Vector2, float(pt["size"]) * (0.6 + 0.4 * t_a), c_pt)
 
-		# 5. Lifted dragged piece floating cleanly above finger at EXACT 1:1 3D board cell scale!
-		var tray: Array = g.get("tray", [])
-		if view == "play" and dragging_slot >= 0 and dragging_slot < tray.size() and tray[dragging_slot] != null:
-			var p: Array = tray[dragging_slot]
-			var pw := Pieces.piece_width(p)
-			var ph := Pieces.piece_height(p)
-			var lifted := drag_pos - Vector2(0, board_cell * 2.05)
-			var ds := diorama3d.projected_cell_size(geo.size) if using_3d else board_cell
-			var ox := lifted.x - float(pw) * ds * 0.5
-			var oy := lifted.y - float(ph) * ds * 0.5
-			var sorted_d := p.duplicate()
-			sorted_d.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-				return int(a["y"]) < int(b["y"]) if int(a["y"]) != int(b["y"]) else int(a["x"]) < int(b["x"])
-			)
-			var d_rects: Array[Rect2] = []
-			var first_sp := -1
-			for a in sorted_d:
-				d_rects.append(Rect2(Vector2(ox + float(int(a["x"])) * ds, oy + float(int(a["y"])) * ds), Vector2(ds, ds)))
-				if first_sp < 0 and int(a.get("s", -1)) >= 0:
-					first_sp = int(a["s"])
-			CraftDraw.draw_polyomino_shadow(ci, d_rects, 12.0, 0.95)
-			for a in sorted_d:
-				var dr := Rect2(Vector2(ox + float(int(a["x"])) * ds, oy + float(int(a["y"])) * ds), Vector2(ds, ds))
-				CraftDraw.draw_wood_cube(ci, dr, int(a["c"]), int(a.get("h", 0)), int(a.get("s", -1)), "none", 7 + int(a["x"]), -1, 1.0, false)
-			# Helpful reminder tooltip docked cleanly above the coasters while dragging a piece with a Special Block!
-			if drag_moved and first_sp >= 0 and first_sp < CardCatalog.SPECIAL_NAMES.size():
-				CraftDraw.draw_craft_tooltip(ci, vp, Vector2(vp.x * 0.5, tray_y_pos - 6.0), String(CardCatalog.SPECIAL_NAMES[first_sp]) + " Block", String(CardCatalog.SPECIAL_EFFECTS[first_sp]), first_sp, 8.0)
+		if view == "play" and drag_moved and dragging_slot >= 0 and g["tray"][dragging_slot] != null:
+			_draw_landing(ci, geo, using_3d)
 
 		# 6. Active Mouse-Hover or Thumb-Tap Craft Tooltip!
-		if view == "play" and not sticker_drawer_open and inspected_card_id < 0:
+		if view == "play" and not sticker_drawer_open and inspected_card_id < 0 and score_index < 0:
 			var active_tip := sticky_tooltip if not sticky_tooltip.is_empty() else hover_tooltip
 			if not active_tip.is_empty() and (dragging_slot < 0 or not drag_moved):
 				CraftDraw.draw_craft_tooltip(
@@ -1907,6 +2058,103 @@ func _draw_board_overlay() -> void:
 		CraftDraw.draw_torn_note_scrap(ci, tr, "pushpin_yellow")
 		var mw := CraftFonts.button.get_string_size(toast_msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		ci.draw_string(CraftFonts.button, Vector2(tr.position.x + (tr.size.x - mw) * 0.5, tr.position.y + 25.0), toast_msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, CraftDraw.COL_INK)
+
+	if score_index >= 0:
+		_draw_history(ci,vp)
+
+func _number(value: float) -> String:
+	if is_equal_approx(value,roundf(value)):
+		return _fmt_num(roundi(value))
+	return str(snappedf(value,0.0001))
+
+func _centered(ci: CanvasItem, at: Vector2, label: String, width: float, size_px: int, color: Color) -> void:
+	var font := CraftFonts.button
+	while size_px > 11 and font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,size_px).x > width:
+		size_px -= 1
+	ci.draw_string(font,at-Vector2(width*0.5,0),label,HORIZONTAL_ALIGNMENT_CENTER,width,size_px,color)
+
+func _history() -> Array:
+	return g.get("history",[])
+
+func _draw_last_move(r: Rect2) -> void:
+	var move: Dictionary = _history().back()
+	CraftDraw.draw_torn_note_scrap(self,r,"tape")
+	var center := Vector2(r.get_center().x,r.position.y)
+	var desc := "Placement"
+	if int(move.lines) > 0:
+		desc = "%d line%s  ·  Combo %d" % [int(move.lines),"" if int(move.lines)==1 else "s",int(move.combo)]
+	elif int(move.combo) > 0:
+		desc = "Combo %d saved" % int(move.combo)
+	elif not move.boosts.is_empty():
+		desc = str(move.boosts.keys()[0])
+	_centered(self,center+Vector2(0,27),"%s     +%s" % [desc,_fmt_num(int(move.points))],r.size.x-24,19,Color("#154638"))
+	var expr := "%s base  ×  %s" % [_number(move.base),_number(move.mult)]
+	if int(move.scale)>1:
+		expr += "  ×  %d level" % int(move.scale)
+	_centered(self,center+Vector2(0,50),expr,r.size.x-24,16,CraftDraw.COL_INK)
+	_centered(self,center+Vector2(0,70),"Tap for the breakdown",r.size.x-24,13,Color("#78512d"))
+	_add_hit(r,"score_history")
+
+func _score_rows(move: Dictionary) -> Array:
+	var rows := []
+	for key in move.items:
+		rows.append([str(key),_number(float(move.items[key]))])
+	rows.append(["Base points",_number(move.base)])
+	for key in move.boosts:
+		rows.append([str(key),"×"+_number(move.boosts[key])])
+	rows.append(["After multipliers • rounded",_fmt_num(maxi(1,roundi(float(move.base)*float(move.mult))))])
+	if int(move.scale)>1:
+		rows.append(["Level bonus","×%d" % int(move.scale)])
+	rows.append(["Move total","+"+_fmt_num(int(move.points))])
+	rows.append(["Board score",_fmt_num(int(move.total))])
+	if not move.stickers.is_empty():
+		rows.append(["Sticker effects • already included",""])
+		for detail in move.stickers:
+			rows.append([detail,""])
+	return rows
+
+func _draw_history(ci: CanvasItem, vp: Vector2) -> void:
+	var history := _history()
+	if history.is_empty():
+		return
+	score_index = clampi(score_index,0,history.size()-1)
+	var move: Dictionary = history[score_index]
+	var rows := _score_rows(move)
+	var pages := ceili(rows.size()/12.0)
+	score_page = clampi(score_page,0,pages-1)
+	overlay_hit_rects.clear()
+	var wh := Vector2(minf(vp.x-42,460),minf(680,vp.y-90))
+	var card := Rect2((vp-wh)*0.5,wh)
+	var cx := card.get_center().x
+	var y := card.position.y
+	ci.draw_rect(Rect2(Vector2.ZERO,vp),Color(0.02,0.05,0.09,0.81))
+	CraftDraw.draw_soft_shadow(ci,card,Vector2(4,8),8,0.6)
+	ci.draw_rect(card,CraftDraw.COL_PAPER)
+	CraftDraw.draw_masking_tape(ci,Vector2(cx,y),Vector2(90,21),-0.04)
+	_centered(ci,Vector2(cx,y+46),"Move %d     +%s" % [int(move.turn),_fmt_num(int(move.points))],wh.x-32,25,Color("#164b3f"))
+	var sub := "Lines %d  ·  Combo %d  ·  ×%s total multiplier" % [int(move.lines),int(move.combo),_number(move.mult)]
+	_centered(ci,Vector2(cx,y+76),sub,wh.x-32,16,CraftDraw.COL_INK)
+	for i in range(score_page*12,mini(rows.size(),score_page*12+12)):
+		var dy := y+118+(i%12)*34
+		var row: Array = rows[i]
+		var amount := str(row[1])
+		var ink := Color("#14644f") if row[0] in ["Move total","Base points"] else CraftDraw.COL_INK
+		ci.draw_line(Vector2(card.position.x+22,dy+7),Vector2(card.end.x-22,dy+7),Color(0.3,0.2,0.1,0.18))
+		var amount_w := CraftFonts.button.get_string_size(amount,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x
+		ci.draw_string(CraftFonts.button,Vector2(card.position.x+24,dy),str(row[0]),HORIZONTAL_ALIGNMENT_LEFT,wh.x-60-amount_w,16,ink)
+		ci.draw_string(CraftFonts.button,Vector2(card.end.x-24-amount_w,dy),amount,HORIZONTAL_ALIGNMENT_LEFT,-1,16,ink)
+	if pages>1:
+		var more := Rect2(cx-110,card.end.y-140,220,44)
+		CraftDraw.draw_wood_button(ci,more,1,"Details %d/%d  >" % [score_page+1,pages],"")
+		_add_overlay_hit(more,"score_page",(score_page+1)%pages)
+	for j in range(3):
+		var w := (wh.x-64)/3
+		var button := Rect2(card.position.x+22+j*(w+10),card.end.y-76,w,48)
+		var dest := score_index+j-1
+		var enabled := dest>=0 and dest<history.size()
+		CraftDraw.draw_wood_button(ci,button,2 if j==1 else 1,["Earlier","Close","Later"][j],"",enabled)
+		if enabled:
+			_add_overlay_hit(button,"score_close" if j==1 else "score_turn",dest)
 
 func _draw_pilot_pocket_drawer(ci: CanvasItem, vp: Vector2) -> void:
 	ci.draw_rect(Rect2(Vector2.ZERO, vp), Color(0.03, 0.05, 0.09, 0.58), true)
@@ -1978,9 +2226,10 @@ func _draw_reward(vp: Vector2) -> void:
 	var hdr := Rect2((vp.x - 310.0) * 0.5, 22.0, 310.0, 50.0)
 	CraftDraw.draw_torn_kraft_strip(self, hdr, true, "PICK A STICKER!", 24, true, true)
 
-	var sub := "Board %d clear! Your cardboard ship gained a new part." % int(run.get("level", 1))
+	var sub := "Board %d clear   •   %s points   •   Score details" % [int(run.level),_fmt_num(int(g.score))]
 	var sw := CraftFonts.hand.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 	var sub_r := Rect2((vp.x - sw - 28.0) * 0.5, 76.0, sw + 28.0, 28.0)
+	_add_hit(sub_r.grow(6),"score_history")
 	CraftDraw.draw_torn_note_scrap(self, sub_r, "tape")
 	draw_string(CraftFonts.hand, Vector2((vp.x - sw) * 0.5, sub_r.position.y + 19.0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, CraftDraw.COL_INK)
 
@@ -2050,6 +2299,10 @@ func _draw_fail_overlay(ci: CanvasItem, vp: Vector2) -> void:
 
 	var tw := CraftFonts.heading.get_string_size(fail_reason, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
 	ci.draw_string(CraftFonts.heading, Vector2(card.position.x + (card.size.x - tw) * 0.5, card.position.y + 56.0), fail_reason, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, CraftDraw.COL_INK)
+	if not _history().is_empty():
+		var detail := Rect2(vp.x*0.5-112,card.position.y-70,224,44)
+		CraftDraw.draw_wood_button(ci,detail,1,"Score details","")
+		_add_overlay_hit(detail,"score_history")
 	var rem := int(run.get("retries", 0))
 	var sub := "Unlimited retries" if int(run.get("mode", 0)) == 0 else ("%d retries left" % rem)
 	var sw := CraftFonts.hand.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
@@ -2065,6 +2318,10 @@ func _draw_fail_overlay(ci: CanvasItem, vp: Vector2) -> void:
 	_add_overlay_hit(b2, "home")
 
 func _draw_victory_certificate(vp: Vector2) -> void:
+	if not _history().is_empty():
+		var detail := Rect2(vp.x*0.5-112,32,224,44)
+		CraftDraw.draw_wood_button(self,detail,1,"Score details","")
+		_add_hit(detail,"score_history")
 	var cert := Rect2(24.0, 96.0, vp.x - 48.0, vp.y - 216.0)
 	CraftDraw.draw_soft_shadow(self, cert, Vector2(6, 12), 10.0, 0.46)
 	draw_rect(cert, CraftDraw.COL_PAPER, true)
@@ -2102,7 +2359,7 @@ func _draw_victory_certificate(vp: Vector2) -> void:
 	var lines := [
 		"Pilot: %s" % String(v_pilot["name"]),
 		"Final Score: %s" % _fmt_num(int(run.get("total", 0))),
-		"Biggest Combo: x%d" % int(run.get("best_combo", 0)),
+		"Longest combo: %d turns" % int(run.get("best_combo", 0)),
 		"Blocks Cleared: %s" % _fmt_num(int(run.get("total_blocks", 0))),
 		"MVP Sticker: %s" % mvp_name
 	]

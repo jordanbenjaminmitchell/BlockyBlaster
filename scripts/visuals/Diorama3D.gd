@@ -24,6 +24,11 @@ var block_pool: Array[MeshInstance3D] = []
 
 var _wood_mats: Array[StandardMaterial3D] = []
 var _wood_ghost_mats: Array[StandardMaterial3D] = []
+var _ice_wood_mats: Array[StandardMaterial3D] = []
+var _fire_wood_mats: Array[StandardMaterial3D] = []
+var _dim_wood_mats: Array[StandardMaterial3D] = []
+var _ice_shell_mat: StandardMaterial3D = null
+var _ice_shell_mesh: ArrayMesh = null
 var _outer_kraft_mat: StandardMaterial3D = null
 var _floor_mat: StandardMaterial3D = null
 var _wall_mat: StandardMaterial3D = null
@@ -120,6 +125,9 @@ func _init_materials_and_meshes() -> void:
 	CraftTextures.ensure_loaded()
 	_wood_mats.clear()
 	_wood_ghost_mats.clear()
+	_ice_wood_mats.clear()
+	_fire_wood_mats.clear()
+	_dim_wood_mats.clear()
 	for c in range(4):
 		var m := StandardMaterial3D.new()
 		m.albedo_texture = CraftTextures.get_wood_swatch(c)
@@ -135,6 +143,47 @@ func _init_materials_and_meshes() -> void:
 		gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		gm.roughness = 0.90
 		_wood_ghost_mats.append(gm)
+
+		# Frosted interior wood tint for frozen cubes
+		var im := StandardMaterial3D.new()
+		im.albedo_texture = CraftTextures.get_wood_swatch(c)
+		im.albedo_color = Color(0.76, 0.90, 1.0, 1.0)
+		im.roughness = 0.35
+		im.emission_enabled = true
+		im.emission = Color(0.28, 0.58, 0.82)
+		im.emission_energy_multiplier = 0.22
+		im.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_ice_wood_mats.append(im)
+
+		# Warm ember-glowing charred wood tint for burning/fire cubes
+		var fm := StandardMaterial3D.new()
+		fm.albedo_texture = CraftTextures.get_wood_swatch(c)
+		fm.albedo_color = Color(1.0, 0.82, 0.62, 1.0)
+		fm.roughness = 0.78
+		fm.emission_enabled = true
+		fm.emission = Color(0.95, 0.36, 0.08)
+		fm.emission_energy_multiplier = 0.38
+		fm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_fire_wood_mats.append(fm)
+
+		# Cool indigo lunar-shadow tint for Cardboard Moon dimmed color
+		var dm := StandardMaterial3D.new()
+		dm.albedo_texture = CraftTextures.get_wood_swatch(c)
+		dm.albedo_color = Color(0.46, 0.48, 0.62, 1.0)
+		dm.roughness = 0.95
+		dm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_dim_wood_mats.append(dm)
+
+	# Translucent 3D glacial ice-cube shell encasing frozen wooden blocks!
+	_ice_shell_mat = StandardMaterial3D.new()
+	_ice_shell_mat.albedo_color = Color(0.74, 0.93, 1.0, 0.42)
+	_ice_shell_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_ice_shell_mat.roughness = 0.14
+	_ice_shell_mat.metallic = 0.06
+	_ice_shell_mat.emission_enabled = true
+	_ice_shell_mat.emission = Color(0.55, 0.85, 1.0)
+	_ice_shell_mat.emission_energy_multiplier = 0.18
+	_ice_shell_mesh = _build_beveled_cube(CUBE_GAP * 1.045, CUBE_H * 1.08, CUBE_GAP * 1.045, 0.085)
 
 	_plain_kraft_tex = _make_plain_kraft_texture()
 	_outer_kraft_mat = StandardMaterial3D.new()
@@ -442,7 +491,7 @@ func screen_to_grid_f(main_pos: Vector2, geo_size: int, _plane_y: float = 0.0) -
 	var half := float(geo_size) * 0.5
 	return Vector2(hit_local.x + half, hit_local.z + half)
 
-func sync_board(g: Dictionary, inner_rect: Rect2, hover_piece: Variant = null, hover_grid: Vector2i = Vector2i(-1, -1), hover_valid: bool = false, snap_timer: float = 0.0, snap_cells: Array = []) -> void:
+func sync_board(g: Dictionary, inner_rect: Rect2, hover_piece: Variant = null, hover_grid: Vector2i = Vector2i(-1, -1), hover_valid: bool = false, snap_timer: float = 0.0, snap_cells: Array = [], anim_time: float = 0.0, pop_cells: Dictionary = {}) -> void:
 	if DisplayServer.get_name() == "headless" or viewport == null or g.is_empty():
 		visible = false
 		return
@@ -455,6 +504,10 @@ func sync_board(g: Dictionary, inner_rect: Rect2, hover_piece: Variant = null, h
 		_rebuild_board_geometry(geo)
 
 	var b: Array = g["b"]
+	var armor: Dictionary = g.get("armor", {})
+	var lunar_dim_c := -1
+	if String(g.get("boss", "")) == "Cardboard Moon" and not bool(g.get("eclipse_lifted", false)):
+		lunar_dim_c = int(g.get("dim", -1))
 	var half := float(geo.size) * 0.5
 	var zc := _cube_z_comp()
 	var used := 0
@@ -465,6 +518,8 @@ func sync_board(g: Dictionary, inner_rect: Rect2, hover_piece: Variant = null, h
 			needed += 1
 			var c2 := int((b[i] as Dictionary).get("c2", -1))
 			if c2 >= 0 and c2 != int((b[i] as Dictionary)["c"]):
+				needed += 1
+			if armor.has(i):
 				needed += 1
 	if hover_valid and hover_piece != null:
 		needed += (hover_piece as Array).size()
@@ -480,23 +535,56 @@ func sync_board(g: Dictionary, inner_rect: Rect2, hover_piece: Variant = null, h
 		var wz := float(gy) - half + 0.5 + zc
 		var ci := posmod(int(tile["c"]), 4)
 		var hm := int(tile.get("h", 0))
+		var sp := int(tile.get("s", -1))
 		var c2 := int(tile.get("c2", -1))
+		var is_frozen := armor.has(i)
+		var is_burning := (sp == 8) or bool(tile.get("burn", false))
+		var is_dimmed := (lunar_dim_c >= 0 and ci == lunar_dim_c)
 
+		var sx_scale := 1.0
 		var sy_scale := 1.0
+		var sz_scale := 1.0
 		var y_off := 0.0
 		if snap_timer > 0.0 and snap_cells.has(Vector2i(gx, gy)):
 			var sq := sin(clampf(snap_timer / 0.22, 0.0, 1.0) * PI)
 			sy_scale = 1.0 - sq * 0.16
 			y_off = sq * 0.05
+		if pop_cells.has(i):
+			var pt := clampf(float(pop_cells[i]), 0.0, 1.0)
+			var bounce := sin(pt * PI) * 0.16
+			sx_scale += bounce * 0.65
+			sz_scale += bounce * 0.65
+			sy_scale += bounce * 1.1
+			y_off += bounce * 0.14
+		if sp == 13:
+			# Wobbly jelly cube jiggle!
+			var jw := sin(anim_time * 5.8 + float(i) * 0.9) * 0.055
+			sx_scale += jw
+			sz_scale += jw
+			sy_scale -= jw * 1.2
+		elif is_burning:
+			# Subtle lively fire-heat shimmer bounce
+			sy_scale += sin(anim_time * 13.0 + float(i) * 1.7) * 0.025
+		elif sp == 15 or sp == 32:
+			# Subtle launch/hover readiness vibration
+			y_off += absf(sin(anim_time * 7.0 + float(i))) * 0.032
+
+		var chosen_mat: StandardMaterial3D = _wood_mats[ci]
+		if is_frozen:
+			chosen_mat = _ice_wood_mats[ci]
+		elif is_burning:
+			chosen_mat = _fire_wood_mats[ci]
+		elif is_dimmed:
+			chosen_mat = _dim_wood_mats[ci]
 
 		var mi := block_pool[used]
 		used += 1
 		mi.visible = true
 		mi.mesh = _cube_mesh if hm == 0 else _wedge_meshes[clampi(hm, 1, 4)]
-		mi.material_override = _wood_mats[ci]
+		mi.material_override = chosen_mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		mi.position = Vector3(wx, y_off, wz)
-		mi.scale = Vector3(1.0, sy_scale, 1.0)
+		mi.scale = Vector3(sx_scale, sy_scale, sz_scale)
 		mi.rotation = Vector3.ZERO
 
 		if hm == 0 and c2 >= 0 and c2 != int(tile["c"]):
@@ -504,11 +592,24 @@ func sync_board(g: Dictionary, inner_rect: Rect2, hover_piece: Variant = null, h
 			used += 1
 			mi2.visible = true
 			mi2.mesh = _wedge_meshes[1]
-			mi2.material_override = _wood_mats[posmod(c2, 4)]
+			var c2i := posmod(c2, 4)
+			mi2.material_override = _ice_wood_mats[c2i] if is_frozen else (_fire_wood_mats[c2i] if is_burning else _wood_mats[c2i])
 			mi2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi2.position = Vector3(wx, y_off + 0.008, wz)
-			mi2.scale = Vector3(0.95, sy_scale, 0.95)
+			mi2.scale = Vector3(0.95 * sx_scale, sy_scale, 0.95 * sz_scale)
 			mi2.rotation = Vector3.ZERO
+
+		if is_frozen:
+			# 3D translucent ice cube encasing the frozen wooden block!
+			var mi_ice := block_pool[used]
+			used += 1
+			mi_ice.visible = true
+			mi_ice.mesh = _ice_shell_mesh
+			mi_ice.material_override = _ice_shell_mat
+			mi_ice.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi_ice.position = Vector3(wx, y_off - 0.01, wz)
+			mi_ice.scale = Vector3(sx_scale, sy_scale, sz_scale)
+			mi_ice.rotation = Vector3.ZERO
 
 	if hover_valid and hover_piece != null:
 		for a in (hover_piece as Array):

@@ -1,8 +1,14 @@
-# Blocky Blaster 6.2
+# Blocky Blaster 6.5
 
-[Android APK](https://github.com/jordanbenjaminmitchell/BlockyBlaster/releases/download/v6.2/BlockyBlaster-6.2.apk) · [Windows x64 ZIP](https://github.com/jordanbenjaminmitchell/BlockyBlaster/releases/download/v6.2/BlockyBlaster-6.2-Windows.zip) · [Release notes and checksums](https://github.com/jordanbenjaminmitchell/BlockyBlaster/releases/tag/v6.2)
+[Download 6.5 source](https://github.com/jordanbenjaminmitchell/BlockyBlaster/archive/refs/heads/main.zip) · [Block effects](BlockEffects.md) · [Test instructions](Testing.md)
 
-Drag a piece from the tray to the board. Tap a piece to rotate it. Complete a row or column to clear it, and fit two matching triangle halves together to fill a square. Reach the goal and pick a sticker for the next board.
+Version 6.5 adds visible fire, ice armor, wood fragments and staggered chain reactions. Pick up another piece to speed up the remaining effects.
+
+## How to play
+
+Drag a piece to the board. Mint outlines mark a valid landing and red outlines show an invalid one. Check marks identify landing cells and crosses identify obstructions. Gold highlights show completed lines. On a touchscreen the bottom of the piece stays above your finger. With a mouse, aim at the center of the piece.
+
+Tap a piece to rotate it. Complete a row or column to clear it, and fit two matching triangle halves together to fill a square. Meet both the score and line goals to pick a sticker. Tap the score to review your last 40 moves. See the [scoring guide and balance tests](Balance.md).
 
 | Mode | Goal |
 | --- | --- |
@@ -13,9 +19,11 @@ Drag a piece from the tray to the board. Tap a piece to rotate it. Complete a ro
 
 Choose Liam, Ezra, Mako, Omi, Opi or Lizzy. Nova is an alternate appearance for Lizzy. Browse the [96 active stickers](Catalog.md).
 
-## Install
+## Play version 6.2
 
-Android supports ARM64 and ARMv7. The 6.2 APK uses the same application ID and signing certificate as 4.1. The new Godot game uses a different save format. Progress from the older Java version does not migrate. On Windows, extract the ZIP and launch BlockyBlaster.exe.
+[Android APK](https://github.com/jordanbenjaminmitchell/BlockyBlaster/releases/download/v6.2/BlockyBlaster-6.2.apk) · [Windows x64 ZIP](https://github.com/jordanbenjaminmitchell/BlockyBlaster/releases/download/v6.2/BlockyBlaster-6.2-Windows.zip) · [Release notes and checksums](https://github.com/jordanbenjaminmitchell/BlockyBlaster/releases/tag/v6.2)
+
+For 6.5, open the source project in Godot. The prebuilt downloads above are for 6.2.
 
 ## Develop
 
@@ -26,8 +34,10 @@ For Android, configure the SDK and JDK in Godot and supply your own signing key 
 ```sh
 mkdir -p build
 godot --headless --import
-godot --headless --export-release Android build/BlockyBlaster-6.2.apk
+godot --headless --export-release Android build/BlockyBlaster-6.5.apk
 godot --headless --export-release "Windows Desktop" build/BlockyBlaster.exe
 ```
 
 Bundled font licenses are in [licenses](licenses). The previous [4.1 release](https://github.com/jordanbenjaminmitchell/BlockyBlaster/releases/tag/v4.1) remains available.
+
+The Windows preset uses icon.ico. Configure rcedit in the Godot editor for Windows resource updates.

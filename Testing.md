@@ -1,16 +1,14 @@
-# Blocky Blaster 6.2 checks
+# Blocky Blaster 6.5 checks
 
 Run these commands from the project root on Linux with Godot 4.3. The test process writes saves. Use an isolated profile.
 
 ```sh
 godot --headless --import
 XDG_DATA_HOME="$(mktemp -d)" godot --headless --script tests/run_simulation.gd
+XDG_DATA_HOME="$(mktemp -d)" godot --headless --script tests/landing.gd
+XDG_DATA_HOME="$(mktemp -d)" godot --headless -s tests/score_history.gd
 ```
 
-The release run passed 68 checks, including reward and failure recovery after a JSON reload, reroll spending, returning to pause from settings, layer restoration and sticker counts. The suite also exercises stage endings, retries, selected sticker behaviors and special blocks. It does not prove every card description matches its effect.
+The 6.5 source passed 126 gameplay and effects checks, 8,476 landing checks and the score history test in headless Godot 4.8. Check touch controls, display fit and animation timing on a device.
 
-The simulation played 201 stages and 2,244 moves. Cleared runs were 4/5 in Kids Adventure, 6/8 in Score Attack, 5/5 in Cosmic Rush and 3/8 in Boss Rush. These small automated samples do not predict human completion rates.
-
-## Device checks still needed
-
-Check dragging at the screen edges, pause and background transitions, audio, speech, pilot visibility and touch targets on Android. Test Windows launch, resizing and pointer input. Verify a full run and a restart at the reward screen on both platforms.
+Run the optional difficulty simulation with `godot --headless -s tests/sim_difficulty.gd`. The player models use heuristics. The simulation changes the seed on retries while the game retains the original seed. See [Balance.md](Balance.md) for the earlier 6.4 benchmarks.

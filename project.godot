@@ -1,5 +1,5 @@
 ; Engine configuration file.
-; Blocky Blaster v6.2 — Godot 4.3 (Full 2.5D Space Cardboard & Painted-Wood Diorama)
+; Blocky Blaster v6.5 — Godot 4.3 (Full 2.5D Space Cardboard & Painted-Wood Diorama)
 
 config_version=5
 
@@ -7,10 +7,10 @@ config_version=5
 
 config/name="Blocky Blaster"
 config/description="Liam and Ezra's handmade cardboard-and-wood space puzzle roguelite built in Godot 4."
-config/version="6.2"
+config/version="6.5"
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
-config/icon="res://icon.svg"
+config/icon="res://icon.png"
 
 [display]
 

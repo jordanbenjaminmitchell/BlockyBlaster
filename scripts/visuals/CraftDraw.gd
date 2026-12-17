@@ -428,6 +428,18 @@ static func _triangle_pts(r: Rect2, h: int) -> PackedVector2Array:
 		3: return PackedVector2Array([tr, br, bl])
 		_: return PackedVector2Array([tl, br, bl])
 
+## Draws warm matte hand-brushed marker ink soaked directly into painted wood or kraft cardboard
+## (no glossy vector stroke or white+black mobile-game outline!).
+static func draw_marker_ink(ci: CanvasItem, font: Font, pos: Vector2, text: String, size_px: int, light_ink: bool = false, alpha: float = 1.0) -> void:
+	if light_ink:
+		# Matte warm cream chalk-paint on darker coral wood (gentle wood-grain recess shadow)
+		ci.draw_string(font, pos + Vector2(1.0, 1.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, Color(0.24, 0.08, 0.06, 0.28 * alpha))
+		ci.draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, Color("#f7eed8", 0.94 * alpha))
+	else:
+		# Matte dark espresso felt-tip marker ink on light painted wood or kraft cardboard
+		ci.draw_string(font, pos + Vector2(0.0, 1.1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, Color(1.0, 0.97, 0.88, 0.22 * alpha))
+		ci.draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, Color("#2c1b0e", 0.91 * alpha))
+
 static func draw_wood_button(ci: CanvasItem, rect: Rect2, color_idx: int, title: String, subtitle: String, enabled: bool = true, charges: int = -1, max_charges: int = 3) -> void:
 	CraftTextures.ensure_loaded()
 	CraftFonts.ensure_loaded()
@@ -444,15 +456,21 @@ static func draw_wood_button(ci: CanvasItem, rect: Rect2, color_idx: int, title:
 		ci.draw_rect(wall, Color(CraftTextures.WOOD_DARK[ci_idx], alpha), true)
 		ci.draw_texture_rect(CraftTextures.get_wood_swatch(ci_idx), top, false, Color(1, 1, 1, alpha))
 
-	var text_col := COL_PAPER if (ci_idx == 0 or not enabled) else COL_INK
-	var fs := 19 if rect.size.y >= 62.0 else 14
-	var tw := CraftFonts.button.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var ty := top.position.y + (top.size.y * 0.44 if not subtitle.is_empty() else (top.size.y * 0.44 if charges >= 0 else top.size.y * 0.56)) + float(fs) * 0.30
-	ci.draw_string(CraftFonts.button, Vector2(top.position.x + (top.size.x - tw) * 0.5, ty), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, text_col)
+	# Hand-brushed marker ink directly on the painted wood plank (Caveat Brush + Pangolin — zero mobile-game outline!)
+	var use_light := (ci_idx == 0)
+	var fs := 30 if rect.size.y >= 62.0 else 23
+	var max_tw := rect.size.x - 32.0
+	while fs > 15 and CraftFonts.craft_brush.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > max_tw:
+		fs -= 1
+	var tw := CraftFonts.craft_brush.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var ty := top.position.y + (top.size.y * 0.43 if not subtitle.is_empty() else (top.size.y * 0.44 if charges >= 0 else top.size.y * 0.56)) + float(fs) * 0.28
+	draw_marker_ink(ci, CraftFonts.craft_brush, Vector2(top.position.x + (top.size.x - tw) * 0.5, ty), title, fs, use_light, alpha)
 
 	if not subtitle.is_empty():
-		var sw := CraftFonts.body.get_string_size(subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		ci.draw_string(CraftFonts.body, Vector2(top.position.x + (top.size.x - sw) * 0.5, ty + 19.0), subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(text_col, 0.86 * alpha))
+		var sfs := 14 if rect.size.y >= 62.0 else 12
+		var sw := CraftFonts.craft_hand.get_string_size(subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x
+		var sub_pos := Vector2(top.position.x + (top.size.x - sw) * 0.5, ty + 18.0)
+		draw_marker_ink(ci, CraftFonts.craft_hand, sub_pos, subtitle, sfs, use_light, 0.86 * alpha)
 
 	if charges >= 0:
 		var ly := top.end.y - 10.0

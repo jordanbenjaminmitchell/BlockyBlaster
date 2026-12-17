@@ -26,7 +26,7 @@ const SPECIAL_EFFECTS := [
 	"Adds a +125 bottle-cap bonus to this move.",
 	"Multiplies this move's score by x1.5!",
 	"Clears every connected matching-color block in a chain!",
-	"Chills all 8 neighboring squares for extra clear points (+500 vs Freeze-Tag).",
+	"Ignites all 8 neighboring blocks for extra clear points (+500 vs Freeze-Tag).",
 	"Blasts a huge 5x5 crater around the torn hole!",
 	"Multiplies this move's score by x2!",
 	"Repeats the bonus points of your last special block!",

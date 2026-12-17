@@ -26,13 +26,14 @@ func _assert_grid_invariants(g: Dictionary, ctx: String) -> void:
 			return
 
 func _initialize() -> void:
-	print("=== BLOCKY BLASTER v6.2 GODOT 4.3 FULL AUDIT & SIMULATION ===")
+	print("=== BLOCKY BLASTER v6.5 GODOT 4.3 FULL AUDIT & SIMULATION ===")
 	var t0 := Time.get_ticks_msec()
 
 	_test_assets_fonts_and_scene()
 	_test_main_progression_currency_and_save()
 	_test_individual_card_behaviors()
 	_test_boards_pieces_and_specials()
+	_test_vfx_consistency_and_chains()
 	_test_3layer_and_board_manip()
 	_run_balance_simulations()
 
@@ -46,11 +47,11 @@ func _initialize() -> void:
 			print("  [FAIL] " + f)
 		quit(1)
 	else:
-		print("STATUS: ALL v6.2 AUDIT & BUG CHECKS PASSED (0 ERRORS)")
+		print("STATUS: ALL v6.5 AUDIT & VISUAL CONSISTENCY CHECKS PASSED (0 ERRORS)")
 		quit(0)
 
 func _test_assets_fonts_and_scene() -> void:
-	print("\n[1/6] Bundled Fonts, PNG Craft Art & Scene Check...")
+	print("\n[1/7] Bundled Fonts, PNG Craft Art & Scene Check...")
 	CraftFonts.ensure_loaded()
 	_check(CraftFonts.heading != null and CraftFonts.heading != ThemeDB.fallback_font, "Lilita One font loaded")
 	_check(CraftFonts.button != null and CraftFonts.button != ThemeDB.fallback_font, "Fredoka SemiBold font loaded")
@@ -70,7 +71,7 @@ func _test_assets_fonts_and_scene() -> void:
 		_check(CraftTextures.art_pilots[i] != null, "pilot_%d.png valid" % i)
 
 func _test_main_progression_currency_and_save() -> void:
-	print("[2/6] Main.gd Progression (Stage 10/5 Victory), Bottle Cap Reroll Persistence, Save/Resume & Retries...")
+	print("[2/7] Main.gd Progression (Stage 10/5 Victory), Bottle Cap Reroll Persistence, Save/Resume & Retries...")
 	var packed: PackedScene = load("res://scenes/Main.tscn")
 	_check(packed != null, "Main.tscn loads")
 	var m := packed.instantiate()
@@ -82,6 +83,7 @@ func _test_main_progression_currency_and_save() -> void:
 		m.start_run(mode, 0)
 		m.run["level"] = max_s
 		m.g["score"] = int(m.g["target"]) + 100
+		m.g["lines"] = m.g["line_goal"]
 		m._check_stage_end()
 		_check(m.view == "victory", "Mode %d reaches victory at stage %d (got view=%s)" % [mode, max_s, m.view])
 
@@ -89,10 +91,20 @@ func _test_main_progression_currency_and_save() -> void:
 	m._run_action("play_again", null)
 	_check(m.view == "play" and int(m.run["level"]) == 1 and int(m.run["mode"]) == 3, "Victory Play Again restarts same mode at Stage 1")
 
+	m.start_run(1,0)
+	m.g.score = m.g.target*10
+	m.g.lines = 1
+	m._check_stage_end()
+	_check(m.view=="play","A jackpot on one line cannot win")
+	m.g.lines = m.g.line_goal
+	m.g.score = m.g.target-1
+	m._check_stage_end()
+	_check(m.view=="play","Lines alone cannot win")
 	# 3. Bottle Cap reroll persistence (2 -> 1 -> stays 1 after picking reward!)
 	m.start_run(1, 0)
 	_check(int(m.run["cash"]) == 2 and int(m.g["cash"]) == 2, "Score Attack starts with 2 Bottle Caps")
 	m.g["score"] = int(m.g["target"]) + 10
+	m.g["lines"] = m.g["line_goal"]
 	m._check_stage_end()
 	_check(m.view == "reward", "Stage 1 clear enters reward screen")
 	var did_rr: bool = m.reroll_offers()
@@ -132,6 +144,7 @@ func _test_main_progression_currency_and_save() -> void:
 	# Load from the JSON on disk instead of reusing the in-memory copy.
 	m.start_run(1, 1)
 	m.g["score"] = m.g["target"]
+	m.g["lines"] = m.g["line_goal"]
 	m._check_stage_end()
 	m.reroll_offers()
 	var before: String = JSON.stringify(m.g["options"])
@@ -160,7 +173,7 @@ func _test_main_progression_currency_and_save() -> void:
 	m.queue_free()
 
 func _test_individual_card_behaviors() -> void:
-	print("[3/6] Verifying Individual Advertised Card Behaviors (Wild Spark, Rocket Fuel, Dual Harmony, City Lights, Gold Insurance, Shape Shifter, Star Split, Ruby Shield + all 96 active)...")
+	print("[3/7] Verifying Individual Advertised Card Behaviors (Wild Spark, Rocket Fuel, Dual Harmony, City Lights, Gold Insurance, Shape Shifter, Star Split, Ruby Shield + all 96 active)...")
 	# 1. Wild Spark: starts with 2 charges & converts ~20% plain blocks into specials
 	var g_ws := StageGen.initial_state({"mode": 1, "level": 2, "seed": "WS", "pilot": 0, "build": [CardCatalog.find_card_id("Wild Spark")]}, 0)
 	_check(int(g_ws["wild_sparks"]) == 2, "Wild Spark grants 2 starting charges")
@@ -208,6 +221,15 @@ func _test_individual_card_behaviors() -> void:
 	CardEffects.emit(g_rs, "line", {"freq": [5, 1, 1, 1], "raw": 100.0, "distinct": 4, "top_color": 0, "l": PackedInt32Array(), "cm": 1.0, "factor": 1.0})
 	_check(bool(g_rs["shield_combo"]), "Ruby Shield activates combo shield on 5+ Ruby line")
 
+	g_rs.combo = 2
+	g_rs.b.fill(null)
+	var dot := [{"x":0,"y":0,"c":1,"h":0,"s":-1}]
+	g_rs.tray = [dot,dot,dot]
+	GameEngine.apply_move(g_rs,0,0,0)
+	_check(g_rs.combo == 2 and not g_rs.shield_combo,"Ruby Shield saves one miss")
+	GameEngine.apply_move(g_rs,1,2,0)
+	_check(g_rs.combo == 0,"The following miss resets the combo")
+
 	# 8. Execute all 96 active cards across all event hooks
 	var verified := CardCatalog.get_verified_ids()
 	_check(verified.size() >= 80, "At least 80 individually verified stickers (got %d)" % verified.size())
@@ -221,9 +243,12 @@ func _test_individual_card_behaviors() -> void:
 		_assert_grid_invariants(g_v, "Verified batch %d" % i)
 
 func _test_boards_pieces_and_specials() -> void:
-	print("[4/6] 20 Shaped Boards, Pieces & All 33 Special Blocks Check...")
+	print("[4/7] 20 Shaped Boards, Pieces & All 33 Special Blocks Check...")
 	var all := BoardGeo.get_all()
 	_check(all.size() == 20, "20 shaped boards")
+	var fx_all := BlockEffects.new()
+	var rect_fn := func(x: int, y: int) -> Rect2:
+		return Rect2(40.0 + float(x) * 48.0, 320.0 + float(y) * 48.0, 48.0, 48.0)
 	for sp in range(33):
 		var g := StageGen.initial_state({"mode": 1, "level": 5, "seed": "SP_%d" % sp, "pilot": 0, "build": []}, 0)
 		var geo := BoardGeo.get_board(int(g["board"]))
@@ -231,11 +256,258 @@ func _test_boards_pieces_and_specials() -> void:
 		g["b"][c_idx] = GameEngine.tile_fixed(sp % 4, sp)
 		for ni in geo.near[c_idx]:
 			g["b"][ni] = GameEngine.tile_fixed((sp + 1) % 4, (sp + 1) % 33)
+		if not geo.corners.is_empty():
+			g["b"][geo.corners[0]] = GameEngine.tile_fixed(sp % 4, -1)
+		g["fx_events"] = []
+		g["fx_claimed"] = {}
+		g["seen"] = {}
+		g["queue"] = []
+		g["queue_depth"] = {}
+		g["cur_depth"] = 0
 		GameEngine.trigger_special(g, c_idx, g["b"][c_idx])
+		_check(not (g.get("fx_events", []) as Array).is_empty(), "Special %d emits structured fx_events" % sp)
+		fx_all.clear_all()
+		fx_all.consume_engine_events(g, geo, rect_fn, false)
+		for _f in range(10):
+			fx_all.update(0.1, g)
 		_assert_grid_invariants(g, "Special %d" % sp)
 
+func _test_vfx_consistency_and_chains() -> void:
+	print("[5/7] Visual Consistency Pass (No Double-Break, Armored Ice-Only, Tile-Bound 1-Move Fire, 5-Stage Chain)...")
+	var rect_fn := func(x: int, y: int) -> Rect2:
+		return Rect2(40.0 + float(x) * 44.0, 320.0 + float(y) * 44.0, 44.0, 44.0)
+	var geo0 := BoardGeo.get_board(0)
+	var s := geo0.size # 10x10 Classic Orbit
+	var make_clean_board := func(seed_s: String) -> Dictionary:
+		var g := StageGen.initial_state({"mode": 1, "level": 1, "seed": seed_s, "pilot": 0, "build": []}, 0)
+		g["board"] = 0
+		var nb: Array = []
+		nb.resize(s * s)
+		nb.fill(null)
+		g["b"] = nb
+		g["armor"] = {}
+		g["star_tiles"] = []
+		g["conduit_tiles"] = []
+		g["vault_tiles"] = []
+		g["warp_pads"] = []
+		return g
+
+	# 1. Single definitive destruction: Bomb inside cleared row + overlapping neighbor
+	var g1: Dictionary = make_clean_board.call("VFX1")
+	for x in range(1, s):
+		g1["b"][x] = GameEngine.tile_fixed(x % 4, 0 if x == 2 else -1) # Bomb at (2, 0)
+	g1["b"][1 * s + 2] = GameEngine.tile_fixed(1, -1) # Neighbor below bomb at (2, 1)
+	g1["tray"] = [[{"x": 0, "y": 0, "c": 0, "s": -1, "h": 0}], null, null]
+	GameEngine.apply_move(g1, 0, 0, 0)
+	var claimed_counts := {}
+	for ev in g1["fx_events"]:
+		var cols: Dictionary = ev.get("colors", {})
+		for k in cols.keys():
+			var ci := int(k)
+			claimed_counts[ci] = int(claimed_counts.get(ci, 0)) + 1
+	var dup_claims := 0
+	for k in claimed_counts.keys():
+		if int(claimed_counts[k]) > 1:
+			dup_claims += 1
+	_check(dup_claims == 0, "Overlapping Row + Bomb claims every destroyed block at most once (dups=%d)" % dup_claims)
+	var fx1 := BlockEffects.new()
+	fx1.consume_engine_events(g1, geo0, rect_fn, false)
+	var wood_chunks_1 := 0
+	for ch in fx1.chunks:
+		if String(ch.get("kind", "")) == "wood_chunk":
+			wood_chunks_1 += 1
+	# s=10 row blocks * 3 line chunks + 1 bomb-only neighbor * 4 bomb chunks = 34 (never double-broken!)
+	var expected_wood_1 := s * 3 + 4
+	_check(wood_chunks_1 == expected_wood_1, "Overlapping Row + Bomb produces exact single-break wood chunks (got %d, expected %d)" % [wood_chunks_1, expected_wood_1])
+
+	# 1b. Two overlapping Bombs side-by-side sharing 6 cells
+	var g1b: Dictionary = make_clean_board.call("VFX1B")
+	for x in range(1, s):
+		g1b["b"][x] = GameEngine.tile_fixed(x % 4, 0 if (x == 2 or x == 3) else -1)
+	for x in range(1, 5):
+		g1b["b"][1 * s + x] = GameEngine.tile_fixed(2, -1)
+	g1b["tray"] = [[{"x": 0, "y": 0, "c": 0, "s": -1, "h": 0}], null, null]
+	GameEngine.apply_move(g1b, 0, 0, 0)
+	var seen_b := {}
+	var dup_b := 0
+	for ev in g1b["fx_events"]:
+		for k in (ev.get("colors", {}) as Dictionary).keys():
+			if seen_b.has(int(k)):
+				dup_b += 1
+			seen_b[int(k)] = true
+	_check(dup_b == 0, "Two overlapping Bombs claim every destroyed block at most once (dups=%d)" % dup_b)
+
+	# 2. Surviving armored/frozen block hit by Bomb ONLY cracks ice — ZERO wood breakage!
+	var g2: Dictionary = make_clean_board.call("VFX2")
+	for x in range(1, s):
+		g2["b"][x] = GameEngine.tile_fixed(0, 0 if x == 2 else -1) # Bomb at (2, 0)
+	var arm_idx := 1 * s + 2 # Directly below bomb
+	g2["b"][arm_idx] = GameEngine.tile_fixed(3, -1)
+	g2["armor"][arm_idx] = 1
+	g2["tray"] = [[{"x": 0, "y": 0, "c": 0, "s": -1, "h": 0}], null, null]
+	GameEngine.apply_move(g2, 0, 0, 0)
+	_check(g2["b"][arm_idx] != null and int(g2["b"][arm_idx]["h"]) == 1 and not g2["armor"].has(arm_idx), "Armored block survives Bomb as half-block with armor removed")
+	var arm_claimed_for_destroy := false
+	var arm_ice_cracked := false
+	for ev in g2["fx_events"]:
+		if (ev.get("colors", {}) as Dictionary).has(arm_idx):
+			arm_claimed_for_destroy = true
+		if String(ev.get("kind", "")) == "ice_crack" and int(ev.get("cell", -1)) == arm_idx:
+			arm_ice_cracked = true
+	_check(not arm_claimed_for_destroy and arm_ice_cracked, "Surviving armored block emits ice_crack and is NEVER claimed for wooden shatter")
+	var fx2 := BlockEffects.new()
+	fx2.consume_engine_events(g2, geo0, rect_fn, false)
+	var ice_shards_2 := 0
+	var wood_chunks_2 := 0
+	for ch in fx2.chunks:
+		if String(ch.get("kind", "")) == "ice_shard":
+			ice_shards_2 += 1
+		elif String(ch.get("kind", "")) == "wood_chunk":
+			wood_chunks_2 += 1
+	_check(ice_shards_2 >= 6 and wood_chunks_2 == s * 3, "Armored hit spawns ice shards (%d) and 0 wood chunks for armored block (row wood=%d)" % [ice_shards_2, wood_chunks_2])
+
+	# 3. Synchronized Fire (s=8) 1-move lifecycle: ignites -> pays +20 on next move -> extinguishes if untouched
+	var g3: Dictionary = make_clean_board.call("VFX3")
+	for x in range(1, s):
+		g3["b"][x] = GameEngine.tile_fixed(1, 8 if x == 2 else -1) # Fire at (2, 0)
+	var burn_clear_idx := 1 * s + 2 # (2, 1) will be cleared on next move
+	var burn_stay_idx := 1 * s + 3  # (3, 1) will stay untouched and extinguish
+	g3["b"][burn_clear_idx] = GameEngine.tile_fixed(0, -1)
+	g3["b"][burn_stay_idx] = GameEngine.tile_fixed(2, -1)
+	g3["tray"] = [[{"x": 0, "y": 0, "c": 1, "s": -1, "h": 0}], [{"x": 0, "y": 0, "c": 0, "s": -1, "h": 0}], null]
+	GameEngine.apply_move(g3, 0, 0, 0)
+	_check(bool(g3["b"][burn_clear_idx].get("burn", false)) and bool(g3["b"][burn_stay_idx].get("burn", false)), "Fire (s=8) sets tile-bound burn on surviving 3x3 neighbors")
+	# Now complete column 2 on the next move (clears burn_clear_idx at (2,1), leaves burn_stay_idx at (3,1) untouched)
+	for y in range(2, s):
+		g3["b"][y * s + 2] = GameEngine.tile_fixed(0, -1)
+	GameEngine.apply_move(g3, 1, 2, 0)
+	var saw_fire_clear := false
+	var saw_extinguish := false
+	for ev in g3["fx_events"]:
+		if String(ev.get("kind", "")) == "fire_clear" and int(ev.get("cell", -1)) == burn_clear_idx:
+			saw_fire_clear = true
+		if String(ev.get("kind", "")) == "extinguish" and int(ev.get("cell", -1)) == burn_stay_idx:
+			saw_extinguish = true
+	_check(saw_fire_clear, "Clearing burning block on next move fires fire_clear VFX & bonus")
+	_check(saw_extinguish and g3["b"][burn_stay_idx] != null and not bool((g3["b"][burn_stay_idx] as Dictionary).get("burn", false)), "Uncleared burning block extinguishes cleanly at end of next move")
+
+	# 4. Persistent burn follows exact block across Rotate 90°, Gravity, Solar Wind, and 3-Layer Deck switches
+	var g4r: Dictionary = make_clean_board.call("VFX4R")
+	g4r["manip"] = "rotate"
+	g4r["manip_uses"] = 2
+	var rot_src := 2 * s + 1 # (1, 2) -> rotates CW to (s - 1 - 2, 1) = (7, 1)
+	g4r["b"][rot_src] = GameEngine.tile_fixed(0, -1)
+	g4r["b"][rot_src]["burn"] = true
+	g4r["b"][rot_src]["burn_move"] = 0
+	GameEngine.apply_board_manip(g4r)
+	var rot_dst := 1 * s + (s - 1 - 2)
+	_check(g4r["b"][rot_src] == null and g4r["b"][rot_dst] != null and bool(g4r["b"][rot_dst].get("burn", false)), "Burning status follows exact block through Rotate 90°")
+
+	var g4g: Dictionary = make_clean_board.call("VFX4G")
+	g4g["manip"] = "gravity"
+	g4g["manip_uses"] = 2
+	var grav_src := 1 * s + 2 # (2, 1) -> drops to (2, s - 1)
+	g4g["b"][grav_src] = GameEngine.tile_fixed(1, -1)
+	g4g["b"][grav_src]["burn"] = true
+	g4g["b"][grav_src]["burn_move"] = 0
+	GameEngine.apply_board_manip(g4g)
+	var grav_dst := (s - 1) * s + 2
+	_check(g4g["b"][grav_src] == null and g4g["b"][grav_dst] != null and bool(g4g["b"][grav_dst].get("burn", false)), "Burning status follows exact block through Drop Gravity")
+
+	var g4w: Dictionary = make_clean_board.call("VFX4W")
+	var wind_src := 3 * s + 2 # (2, 3) -> Solar Wind shifts right to (3, 3)
+	g4w["b"][wind_src] = GameEngine.tile_fixed(2, -1)
+	g4w["b"][wind_src]["burn"] = true
+	g4w["b"][wind_src]["burn_move"] = 0
+	GameEngine._trigger_board_event(g4w, geo0, "Solar Wind")
+	var wind_dst := 3 * s + 3
+	_check(g4w["b"][wind_src] == null and g4w["b"][wind_dst] != null and bool(g4w["b"][wind_dst].get("burn", false)), "Burning status follows exact block through Solar Wind")
+
+	var g4l := StageGen.initial_state({"mode": 1, "level": 3, "seed": "VFX4L", "pilot": 0, "build": []}, 0)
+	var l0_cell: int = BoardGeo.get_board(int(g4l["board"])).center
+	g4l["b"][l0_cell] = GameEngine.tile_fixed(2, -1)
+	g4l["b"][l0_cell]["burn"] = true
+	g4l["b"][l0_cell]["burn_move"] = int(g4l["moves"])
+	GameEngine.switch_layer(g4l, 1)
+	var l1_has_burn := g4l["b"][l0_cell] != null and bool((g4l["b"][l0_cell] as Dictionary).get("burn", false))
+	_check(not l1_has_burn, "Switching to Layer 1 does NOT leak Layer 0 burning visual")
+	GameEngine.switch_layer(g4l, 0)
+	_check(g4l["b"][l0_cell] != null and bool((g4l["b"][l0_cell] as Dictionary).get("burn", false)), "Switching back to Layer 0 preserves burning block")
+
+	# 5. Full 5-stage chain reaction: Row (step 0) -> Bomb (step 1) -> Lightning (step 2) -> Rocket (step 3) -> UFO (step 4)
+	var g5: Dictionary = make_clean_board.call("VFX5")
+	for x in range(1, s):
+		g5["b"][x] = GameEngine.tile_fixed(0, 0 if x == 2 else -1) # Bomb at (2, 0) in Row 0
+	g5["b"][1 * s + 2] = GameEngine.tile_fixed(1, 3)  # Lightning at (2, 1) -> hit by Bomb (step 1) -> fires col 2 (step 2)
+	g5["b"][5 * s + 2] = GameEngine.tile_fixed(2, 15) # Rocket at (2, 5) -> hit by Lightning (step 2) -> fires row 5 (step 3)
+	g5["b"][5 * s + 6] = GameEngine.tile_fixed(3, 32) # UFO at (6, 5) -> hit by Rocket (step 3) -> beams col 6 (step 4)
+	# Make col 6 the fullest column on the board for UFO
+	g5["b"][2 * s + 6] = GameEngine.tile_fixed(0, -1)
+	g5["b"][3 * s + 6] = GameEngine.tile_fixed(1, -1)
+	g5["b"][4 * s + 6] = GameEngine.tile_fixed(2, -1)
+	g5["b"][6 * s + 6] = GameEngine.tile_fixed(3, -1)
+	g5["b"][7 * s + 6] = GameEngine.tile_fixed(0, -1)
+	g5["tray"] = [[{"x": 0, "y": 0, "c": 0, "s": -1, "h": 0}], null, null]
+	GameEngine.apply_move(g5, 0, 0, 0)
+	var step_line := -1
+	var step_bomb := -1
+	var step_bolt := -1
+	var step_rocket := -1
+	var step_ufo := -1
+	for ev in g5["fx_events"]:
+		var ek := String(ev.get("kind", ""))
+		var st := int(ev.get("step", -1))
+		if ek == "line" and step_line < 0: step_line = st
+		elif ek == "bomb" and step_bomb < 0: step_bomb = st
+		elif ek == "lightning" and step_bolt < 0: step_bolt = st
+		elif ek == "rocket" and step_rocket < 0: step_rocket = st
+		elif ek == "ufo_beam" and step_ufo < 0: step_ufo = st
+	_check(step_line == 0 and step_bomb == 1 and step_bolt == 2 and step_rocket == 3 and step_ufo == 4,
+		"5-stage chain sequences strictly in causal order (line=%d bomb=%d bolt=%d rocket=%d ufo=%d)" % [step_line, step_bomb, step_bolt, step_rocket, step_ufo])
+	var fx5 := BlockEffects.new()
+	fx5.consume_engine_events(g5, geo0, rect_fn, false)
+	_check(fx5.pending_blocks.size() >= 4, "Delayed chain blocks held visibly via pending_blocks proxies (got %d)" % fx5.pending_blocks.size())
+	_check(fx5.beams.size() >= 1 and fx5.rockets.size() >= 1 and fx5.ufos.size() >= 1, "Chain spawned Lightning beam, Rocket, and UFO beam")
+	var bolt_dly := float(fx5.beams[0].get("delay", -1.0)) if not fx5.beams.is_empty() else -1.0
+	var rkt_dly := float(fx5.rockets[0].get("delay", -1.0)) if not fx5.rockets.is_empty() else -1.0
+	var ufo_dly := float(fx5.ufos[0].get("delay", -1.0)) if not fx5.ufos.is_empty() else -1.0
+	_check(bolt_dly > 0.5 and rkt_dly > bolt_dly + 0.25 and ufo_dly > rkt_dly + 0.25,
+		"Chain VFX delays progress monotonically (bolt=%.2fs, rocket=%.2fs, ufo=%.2fs)" % [bolt_dly, rkt_dly, ufo_dly])
+	for _t in range(45):
+		fx5.update(0.1, g5)
+	_check(not fx5.is_active(), "All sequenced chain VFX drain cleanly to idle after completion")
+
+	# 6. Next-placement acceleration & pre-placement flush (never place a block under stale proxy!)
+	var g6: Dictionary = make_clean_board.call("VFX6")
+	for x in range(1, s):
+		g6["b"][x] = GameEngine.tile_fixed(0, 0 if x == 2 else -1)
+	g6["b"][1 * s + 2] = GameEngine.tile_fixed(1, 3)
+	g6["b"][5 * s + 2] = GameEngine.tile_fixed(2, 15)
+	g6["b"][5 * s + 6] = GameEngine.tile_fixed(3, 32)
+	g6["b"][2 * s + 6] = GameEngine.tile_fixed(0, -1)
+	g6["b"][3 * s + 6] = GameEngine.tile_fixed(1, -1)
+	g6["b"][4 * s + 6] = GameEngine.tile_fixed(2, -1)
+	g6["tray"] = [[{"x": 0, "y": 0, "c": 0, "s": -1, "h": 0}], null, null]
+	GameEngine.apply_move(g6, 0, 0, 0)
+	var fx6 := BlockEffects.new()
+	fx6.consume_engine_events(g6, geo0, rect_fn, false)
+	fx6.accelerate_pending(4.5, 0.14)
+	var max_pb_life := 0.0
+	for pb in fx6.pending_blocks:
+		max_pb_life = maxf(max_pb_life, float(pb["life"]))
+	var max_rkt_dly := 0.0
+	for rk in fx6.rockets:
+		max_rkt_dly = maxf(max_rkt_dly, float(rk.get("delay", 0.0)))
+	_check(max_pb_life <= 0.141 and max_rkt_dly <= 0.141, "accelerate_pending compresses all pending proxies & chain delays <= 0.14s (pb=%.3f rkt=%.3f)" % [max_pb_life, max_rkt_dly])
+	fx6.finish_before_next_move()
+	var leftover_delay := 0.0
+	for arr in [fx6.chunks, fx6.beams, fx6.rockets, fx6.ufos, fx6.flashes]:
+		for item in (arr as Array):
+			leftover_delay = maxf(leftover_delay, float(item.get("delay", 0.0)))
+	_check(fx6.pending_blocks.is_empty() and leftover_delay <= 0.001, "finish_before_next_move clears 100%% stale pending_blocks and snaps delays to 0")
+
 func _test_3layer_and_board_manip() -> void:
-	print("[5/6] 3-Layer 3D Deck + Stage 4 Rotate 90° + Stage 7 Gravity Shift Check...")
+	print("[6/7] 3-Layer 3D Deck + Stage 4 Rotate 90° + Stage 7 Gravity Shift Check...")
 	for lvl in [3, 6, 9]:
 		var g := StageGen.initial_state({"mode": 1, "level": lvl, "seed": "L%d" % lvl, "pilot": 0, "build": []}, 0)
 		_check(int(g["layers"]) == 3, "Stage %d has strictly 3 layers" % lvl)
@@ -254,7 +526,7 @@ func _simulate_stage(run: Dictionary) -> Dictionary:
 	var steps := 0
 	var used_manip := false
 
-	while int(g["score"]) < int(g["target"]) and steps < 80:
+	while not StageGen.won(g) and steps < 80:
 		if is_rush and float(g["clock"]) <= 0.0:
 			break
 		if mode != 0 and mode != 2 and int(g["left"]) <= 0:
@@ -280,10 +552,10 @@ func _simulate_stage(run: Dictionary) -> Dictionary:
 		if is_rush:
 			GameEngine.tick_clock(g, 2.2)
 	_assert_grid_invariants(g, "SimEnd M%d S%d" % [mode, int(run["level"])])
-	return {"won": int(g["score"]) >= int(g["target"]), "score": int(g["score"]), "target": int(g["target"]), "moves": int(g["moves"]), "g": g}
+	return {"won": StageGen.won(g), "score": int(g["score"]), "target": int(g["target"]), "moves": int(g["moves"]), "g": g}
 
 func _run_balance_simulations() -> void:
-	print("\n[6/6] FULL MULTI-RUN BALANCE SIMULATION (ALL 4 MODES, 96-CARD POOL)...")
+	print("\n[7/7] FULL MULTI-RUN BALANCE SIMULATION (ALL 4 MODES, 96-CARD POOL)...")
 	var mode_configs := [
 		{"mode": 0, "name": "Kids Adventure", "runs": 5, "stages": 10},
 		{"mode": 1, "name": "Score Attack",   "runs": 8, "stages": 10},
